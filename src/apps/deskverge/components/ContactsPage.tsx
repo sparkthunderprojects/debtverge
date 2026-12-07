@@ -43,7 +43,7 @@ export function ContactsPage({ canEdit, onOpenTickets }: { canEdit: boolean; onO
 }
 
 function ContactForm({ initial, onClose, onSaved }: { initial: Partial<DeskContact>; onClose: () => void; onSaved: () => void }) {
-  const [f, setF] = useState({ name: initial.name ?? "", email: initial.email ?? "", phone: initial.phone ?? "", company: initial.company ?? "", notes: "" });
+  const [f, setF] = useState({ name: initial.name ?? "", email: initial.email ?? "", phone: initial.phone ?? "", company: initial.company ?? "", notes: initial.notes ?? "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent) => {
@@ -62,6 +62,7 @@ function ContactForm({ initial, onClose, onSaved }: { initial: Partial<DeskConta
           <div><label className="label" htmlFor="c-phone">Phone</label><input id="c-phone" className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
           <div><label className="label" htmlFor="c-co">Company</label><input id="c-co" className="input" value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} /></div>
         </div>
+        <div><label className="label" htmlFor="c-notes">Notes for your team</label><textarea id="c-notes" className="input" rows={3} maxLength={4000} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></div>
         {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>

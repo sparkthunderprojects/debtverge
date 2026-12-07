@@ -25,7 +25,7 @@ export interface TicketDetail {
   contact: { id: string; name: string; email: string | null; phone: string | null; company: string | null; other_tickets: number };
   messages: DeskMessage[]; statuses: DeskStatus[]; can_edit: boolean;
 }
-export interface DeskContact { id: string; name: string; email: string | null; phone: string | null; company: string | null; tickets: number }
+export interface DeskContact { id: string; name: string; email: string | null; phone: string | null; company: string | null; notes: string | null; tickets: number }
 export interface DeskGroup { id: string; name: string; is_active: boolean; members: { user_id: string; name: string | null }[] }
 export interface DeskPerson { user_id: string; name: string | null }
 export interface DeskView { id: string; name: string; filter: TicketFilter; shared: boolean; can_edit: boolean }
@@ -183,13 +183,102 @@ export const PRIORITY_CLASS: Record<Priority, string> = {
 };
 export const CHANNEL_LABEL: Record<string, string> = { manual: "Created by staff", phone: "Phone", email: "Email", web_form: "Web form", chat: "Chat" };
 
-export interface DeskReply { id: string; title: string; body: string }
+export interface DeskReply { id: string; title: string; body: string; shared: boolean; can_edit: boolean }
 
-/** The firm's saved replies (shared with the other apps through the database, not through code). */
-export function useSavedReplies() {
+export function useDeskReplies() {
   const [replies, setReplies] = useState<DeskReply[]>([]);
-  useEffect(() => {
-    void supabase.rpc("dv_reply_list", { p_channel: null }).then(({ data }) => setReplies((data ?? []) as DeskReply[]));
+  const load = useCallback(async () => {
+    const { data } = await supabase.rpc("desk_reply_list");
+    setReplies((data ?? []) as DeskReply[]);
   }, []);
-  return { replies };
+  useEffect(() => { void load(); }, [load]);
+  return { replies, reload: load };
+}
+
+export async function saveReply(r: { id?: string | null; title: string; body: string; shared: boolean; active?: boolean }): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_reply_save", { p_id: r.id ?? null, p_title: r.title, p_body: r.body, p_shared: r.shared, p_active: r.active ?? true });
+  return msg(error);
+}
+
+/** Fills the reply's fields. A field with no value is left as written so the agent sees it before sending. */
+export function fillReply(text: string, v: { customer_name: string; first_name: string; agent_name: string; ticket_number: string }): string {
+  return text.replace(/\{([A-Za-z_]+)\}/g, (whole, k: string) => ((v as Record<string, string>)[k] || whole));
+}
+
+export interface DeskRule {
+  id: string; name: string; is_active: boolean;
+  conditions: { channel?: string; priority?: string; email_domain?: string; subject_contains?: string; text_contains?: string };
+  actions: { set_priority?: string; set_group?: string; assign_to?: string; set_status?: string; add_tags?: string[] };
+}
+
+export function useRules() {
+  const [rules, setRules] = useState<DeskRule[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const { data, error: e } = await supabase.rpc("desk_rules_list");
+    if (e) setError(e.message); else { setError(null); setRules((data ?? []) as DeskRule[]); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  return { rules, error, reload: load };
+}
+
+export async function saveRule(r: { id?: string | null; name: string; conditions: DeskRule["conditions"]; actions: DeskRule["actions"]; active: boolean }): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_rule_save", { p_id: r.id ?? null, p_name: r.name, p_conditions: r.conditions, p_actions: r.actions, p_active: r.active });
+  return msg(error);
+}
+
+export type SlaHours = Record<Priority, number>;
+
+export function useSla() {
+  const [sla, setSla] = useState<SlaHours | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await supabase.rpc("desk_sla_get");
+    if (data) setSla(data as SlaHours);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  return { sla, reload: load };
+}
+
+export async function saveSla(h: SlaHours): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_sla_save", { p_hours: h });
+  return msg(error);
+}
+
+/** When the first reply is due, for tickets on this page that still have not had one. */
+export function useSlaDue(ids: string[]) {
+  const [due, setDue] = useState<Record<string, string>>({});
+  const key = ids.join(",");
+  useEffect(() => {
+    if (!ids.length) { setDue({}); return; }
+    void supabase.rpc("desk_sla_due", { p_ids: ids }).then(({ data }) => setDue((data ?? {}) as Record<string, string>));
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return due;
+}
+
+export async function bulkUpdate(ids: string[], patch: Record<string, unknown>): Promise<{ n?: number; error?: string }> {
+  const { data, error } = await supabase.rpc("desk_ticket_bulk", { p_ids: ids, p_patch: patch });
+  return error ? { error: error.message } : { n: data as number };
+}
+
+export async function mergeTickets(source: string, target: string): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_ticket_merge", { p_source: source, p_target: target });
+  return msg(error);
+}
+
+export interface DeskReport {
+  days: number; created: number; solved: number; open_now: number; unanswered_now: number; overdue_now: number;
+  avg_first_reply_minutes: number | null; avg_solve_hours: number | null; replied_in_target_pct: number | null;
+  per_day: { day: string; created: number; solved: number }[];
+  by_channel: Record<string, number>; by_priority: Record<string, number>;
+  by_team: { team: string; tickets: number }[]; by_agent: { agent: string; open: number; solved: number }[]; top_tags: { tag: string; n: number }[];
+}
+
+export function useReport(days: number) {
+  const [data, setData] = useState<DeskReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setData(null);
+    void supabase.rpc("desk_reports", { p_days: days }).then(({ data: d, error: e }) => { if (e) setError(e.message); else { setError(null); setData(d as DeskReport); } });
+  }, [days]);
+  return { data, error };
 }

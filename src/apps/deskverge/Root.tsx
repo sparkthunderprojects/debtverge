@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, Clock, Inbox, LogOut, Settings, UserCircle, Users } from "lucide-react";
+import { BarChart3, CheckCircle2, Clock, Inbox, LogOut, MessageSquareText, Settings, UserCircle, Users } from "lucide-react";
 import { AppSwitcher } from "@/core/AppSwitcher";
 import { Spinner } from "@/core/ui";
 import { useAuth } from "@/core/auth";
@@ -7,15 +7,17 @@ import { useDeskOverview, useViews, type DeskContact, type TicketFilter } from "
 import { TicketsPage } from "./components/TicketsPage";
 import { ContactsPage } from "./components/ContactsPage";
 import { SettingsPage } from "./components/SettingsPage";
+import { ReportsPage } from "./components/ReportsPage";
+import { RepliesPage } from "./components/RepliesPage";
 import { NewTicketModal } from "./components/NewTicketModal";
 
-type Nav = { page: "tickets"; id: string; title: string; filter: TicketFilter } | { page: "contacts" } | { page: "settings" };
+type Nav = { page: "tickets"; id: string; title: string; filter: TicketFilter } | { page: "contacts" } | { page: "reports" } | { page: "replies" } | { page: "settings" };
 
 /** The signed-in DeskVerge app. The shell mounts it after sign-in and the MFA check. */
 export default function DeskVergeRoot() {
   const { signOut } = useAuth();
   const { data: overview, error, reload } = useDeskOverview();
-  const { views } = useViews();
+  const { views, reload: reloadViews } = useViews();
   const [nav, setNav] = useState<Nav>({ page: "tickets", id: "open", title: "Open tickets", filter: { category: "open" } });
   const [showNew, setShowNew] = useState(false);
   const [tick, setTick] = useState(0);
@@ -65,12 +67,16 @@ export default function DeskVergeRoot() {
           )}
           <div className="flex gap-0.5 md:mt-3 md:block md:space-y-0.5 md:border-t md:border-slate-200 md:pt-3 dark:md:border-slate-700">
             <button className={btn(current === "contacts")} onClick={() => setNav({ page: "contacts" })}><Users className="h-4 w-4" />Customers</button>
+            <button className={btn(current === "reports")} onClick={() => setNav({ page: "reports" })}><BarChart3 className="h-4 w-4" />Reports</button>
+            <button className={btn(current === "replies")} onClick={() => setNav({ page: "replies" })}><MessageSquareText className="h-4 w-4" />Saved replies</button>
             {overview.can_manage && <button className={btn(current === "settings")} onClick={() => setNav({ page: "settings" })}><Settings className="h-4 w-4" />Settings</button>}
           </div>
         </nav>
         <main className="min-h-0 min-w-0 flex-1">
-          {nav.page === "tickets" && <TicketsPage filter={nav.filter} title={nav.title} overview={overview} onNew={() => setShowNew(true)} onChanged={() => void reload()} refreshKey={tick} />}
+          {nav.page === "tickets" && <TicketsPage filter={nav.filter} title={nav.title} overview={overview} onNew={() => setShowNew(true)} onChanged={() => void reload()} onViewSaved={() => void reloadViews()} refreshKey={tick} />}
           {nav.page === "contacts" && <ContactsPage canEdit={overview.can_edit} onOpenTickets={goContact} />}
+          {nav.page === "reports" && <ReportsPage />}
+          {nav.page === "replies" && <RepliesPage canEdit={overview.can_edit} canManage={overview.can_manage} />}
           {nav.page === "settings" && overview.can_manage && <SettingsPage />}
         </main>
       </div>

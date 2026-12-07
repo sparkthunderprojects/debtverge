@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Copy, Plus } from "lucide-react";
 import {
-  PRIORITY_LABEL, TONE_CLASS, saveForm, saveGroup, saveStatuses, useForms, useGroups, useDeskOverview,
-  type DeskForm, type DeskGroup, type DeskStatus, type Priority, type StatusCategory, type Tone,
+  CHANNEL_LABEL, PRIORITY_LABEL, TONE_CLASS, saveForm, saveGroup, saveRule, saveSla, saveStatuses, useDeskOverview, useForms, useGroups, useRules, useSla,
+  type DeskForm, type DeskGroup, type DeskRule, type DeskStatus, type Priority, type SlaHours, type StatusCategory, type Tone,
 } from "../lib/desk-hooks";
 
-type Tab = "teams" | "statuses" | "forms";
+type Tab = "teams" | "statuses" | "rules" | "targets" | "forms";
 
 export function SettingsPage() {
   const [tab, setTab] = useState<Tab>("teams");
@@ -14,13 +14,15 @@ export function SettingsPage() {
       <div className="mx-auto max-w-3xl">
         <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-slate-100">Settings</h2>
         <div className="mb-4 flex gap-1 border-b border-slate-200 dark:border-slate-700" role="tablist">
-          {([["teams", "Teams"], ["statuses", "Statuses"], ["forms", "Web forms"]] as [Tab, string][]).map(([k, l]) => (
+          {([["teams", "Teams"], ["statuses", "Statuses"], ["rules", "Automation"], ["targets", "Reply targets"], ["forms", "Web forms"]] as [Tab, string][]).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === k ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-slate-700"}`}>{l}</button>
           ))}
         </div>
         {tab === "teams" && <Teams />}
         {tab === "statuses" && <Statuses />}
+        {tab === "rules" && <Rules />}
+        {tab === "targets" && <Targets />}
         {tab === "forms" && <Forms />}
       </div>
     </div>
@@ -167,6 +169,115 @@ function Forms() {
           <div className="flex gap-2"><button className="btn-primary" onClick={save}>Save form</button><button className="btn-secondary" onClick={() => { setEditing(null); setErr(null); }}>Cancel</button></div>
         </div>
       )}
+    </div>
+  );
+}
+
+type RuleDraft = { id?: string; name: string; active: boolean; channel: string; priority: string; email_domain: string; subject_contains: string; text_contains: string;
+  set_priority: string; set_group: string; assign_to: string; set_status: string; add_tags: string };
+const blankRule: RuleDraft = { name: "", active: true, channel: "", priority: "", email_domain: "", subject_contains: "", text_contains: "", set_priority: "", set_group: "", assign_to: "", set_status: "", add_tags: "" };
+
+function describeRule(r: DeskRule, groups: DeskGroup[]): string {
+  const c = r.conditions; const a = r.actions;
+  const when = [c.channel && `it came in by ${CHANNEL_LABEL[c.channel] ?? c.channel}`, c.priority && `priority is ${c.priority}`, c.email_domain && `the customer's email ends @${c.email_domain}`,
+    c.subject_contains && `the subject has "${c.subject_contains}"`, c.text_contains && `the subject or message has "${c.text_contains}"`].filter(Boolean).join(" and ");
+  const then = [a.set_priority && `set priority to ${a.set_priority}`, a.set_group && `send to ${groups.find((g) => g.id === a.set_group)?.name ?? "a team"}`, a.assign_to && "assign to an agent",
+    a.set_status && `set status to ${a.set_status}`, a.add_tags?.length && `add tags ${a.add_tags.join(", ")}`].filter(Boolean).join(", ");
+  return `When ${when}: ${then}.`;
+}
+
+function Rules() {
+  const { rules, error, reload } = useRules();
+  const { groups, people } = useGroups();
+  const { data } = useDeskOverview();
+  const [d, setD] = useState<RuleDraft | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const edit = (r: DeskRule) => setD({ id: r.id, name: r.name, active: r.is_active, channel: r.conditions.channel ?? "", priority: r.conditions.priority ?? "", email_domain: r.conditions.email_domain ?? "",
+    subject_contains: r.conditions.subject_contains ?? "", text_contains: r.conditions.text_contains ?? "", set_priority: r.actions.set_priority ?? "", set_group: r.actions.set_group ?? "",
+    assign_to: r.actions.assign_to ?? "", set_status: r.actions.set_status ?? "", add_tags: (r.actions.add_tags ?? []).join(", ") });
+  const save = async () => {
+    if (!d) return;
+    const conditions: DeskRule["conditions"] = {}; const actions: DeskRule["actions"] = {};
+    if (d.channel) conditions.channel = d.channel; if (d.priority) conditions.priority = d.priority;
+    if (d.email_domain.trim()) conditions.email_domain = d.email_domain.trim().replace(/^@/, "");
+    if (d.subject_contains.trim()) conditions.subject_contains = d.subject_contains.trim(); if (d.text_contains.trim()) conditions.text_contains = d.text_contains.trim();
+    if (d.set_priority) actions.set_priority = d.set_priority; if (d.set_group) actions.set_group = d.set_group; if (d.assign_to) actions.assign_to = d.assign_to; if (d.set_status) actions.set_status = d.set_status;
+    const tags = d.add_tags.split(",").map((x) => x.trim()).filter(Boolean); if (tags.length) actions.add_tags = tags;
+    const r = await saveRule({ id: d.id, name: d.name, conditions, actions, active: d.active });
+    if (r) setErr(r); else { setD(null); setErr(null); await reload(); }
+  };
+  const set = (k: keyof RuleDraft, v: string | boolean) => d && setD({ ...d, [k]: v });
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-500">Rules run once when a new ticket arrives. If every condition matches, the actions are applied and a note is added to the ticket. Rules run in the order shown.</p>
+      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {rules.map((r) => (
+        <div key={r.id} className="panel flex items-start gap-3 !p-4">
+          <div className="min-w-0 flex-1"><p className="text-sm font-medium text-slate-900 dark:text-slate-100">{r.name}{!r.is_active && <span className="ml-2 text-xs text-slate-400">Switched off</span>}</p>
+            <p className="text-xs text-slate-500">{describeRule(r, groups)}</p></div>
+          <button className="btn-secondary !py-1" onClick={() => edit(r)}>Edit</button>
+        </div>
+      ))}
+      <button className="btn-primary" onClick={() => setD({ ...blankRule })}><Plus className="h-4 w-4" />Add rule</button>
+      {d && (
+        <div className="panel space-y-3 !p-4">
+          <div><label className="label" htmlFor="r-name">Rule name</label><input id="r-name" className="input" value={d.name} onChange={(e) => set("name", e.target.value)} /></div>
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">When a new ticket matches all of these</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className="label" htmlFor="r-ch">Came in by</label><select id="r-ch" className="input" value={d.channel} onChange={(e) => set("channel", e.target.value)}>
+              <option value="">Any</option>{Object.entries(CHANNEL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+            <div><label className="label" htmlFor="r-pr">Priority is</label><select id="r-pr" className="input" value={d.priority} onChange={(e) => set("priority", e.target.value)}>
+              <option value="">Any</option>{(Object.keys(PRIORITY_LABEL) as Priority[]).map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}</select></div>
+            <div><label className="label" htmlFor="r-dom">Customer email domain</label><input id="r-dom" className="input" placeholder="example.com" value={d.email_domain} onChange={(e) => set("email_domain", e.target.value)} /></div>
+            <div><label className="label" htmlFor="r-sub">Subject contains</label><input id="r-sub" className="input" value={d.subject_contains} onChange={(e) => set("subject_contains", e.target.value)} /></div>
+            <div className="sm:col-span-2"><label className="label" htmlFor="r-txt">Subject or message contains</label><input id="r-txt" className="input" value={d.text_contains} onChange={(e) => set("text_contains", e.target.value)} /></div>
+          </div>
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Then do this</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className="label" htmlFor="r-sp">Set priority</label><select id="r-sp" className="input" value={d.set_priority} onChange={(e) => set("set_priority", e.target.value)}>
+              <option value="">Leave as is</option>{(Object.keys(PRIORITY_LABEL) as Priority[]).map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}</select></div>
+            <div><label className="label" htmlFor="r-sg">Send to team</label><select id="r-sg" className="input" value={d.set_group} onChange={(e) => set("set_group", e.target.value)}>
+              <option value="">Leave as is</option>{groups.filter((g) => g.is_active).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
+            <div><label className="label" htmlFor="r-as">Assign to</label><select id="r-as" className="input" value={d.assign_to} onChange={(e) => set("assign_to", e.target.value)}>
+              <option value="">Leave as is</option>{people.map((p) => <option key={p.user_id} value={p.user_id}>{p.name ?? p.user_id}</option>)}</select></div>
+            <div><label className="label" htmlFor="r-st">Set status</label><select id="r-st" className="input" value={d.set_status} onChange={(e) => set("set_status", e.target.value)}>
+              <option value="">Leave as is</option>{(data?.statuses ?? []).filter((s) => s.is_active).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></div>
+            <div className="sm:col-span-2"><label className="label" htmlFor="r-tg">Add tags</label><input id="r-tg" className="input" placeholder="billing, vip" value={d.add_tags} onChange={(e) => set("add_tags", e.target.value)} /></div>
+          </div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.active} onChange={(e) => set("active", e.target.checked)} />Rule is on</label>
+          {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
+          <div className="flex gap-2"><button className="btn-primary" onClick={save}>Save rule</button><button className="btn-secondary" onClick={() => { setD(null); setErr(null); }}>Cancel</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Targets() {
+  const { sla, reload } = useSla();
+  const [draft, setDraft] = useState<Record<string, string> | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  if (!sla) return null;
+  const cur = draft ?? Object.fromEntries(Object.entries(sla).map(([k, v]) => [k, String(v)]));
+  const save = async () => {
+    setErr(null); setMsg(null);
+    const h = Object.fromEntries(Object.entries(cur).map(([k, v]) => [k, Number(v)])) as SlaHours;
+    const r = await saveSla(h);
+    if (r) setErr(r); else { setMsg("Targets saved."); setDraft(null); await reload(); }
+  };
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-500">How many hours your team has to send the first reply, by priority. Tickets past their target are marked "Reply overdue" in the list and counted in Reports.</p>
+      <div className="panel grid gap-3 !p-4 sm:grid-cols-4">
+        {(["urgent", "high", "normal", "low"] as Priority[]).map((p) => (
+          <div key={p}><label className="label" htmlFor={`sla-${p}`}>{PRIORITY_LABEL[p]} (hours)</label>
+            <input id={`sla-${p}`} type="number" min={1} max={720} className="input" value={cur[p]} onChange={(e) => setDraft({ ...cur, [p]: e.target.value })} /></div>
+        ))}
+      </div>
+      {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
+      {msg && <p className="text-sm text-emerald-600">{msg}</p>}
+      <button className="btn-primary" onClick={save}>Save targets</button>
     </div>
   );
 }
