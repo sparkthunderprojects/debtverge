@@ -13,7 +13,7 @@ export default function ProductGrid() {
         <SectionHeading
           eyebrow="Products"
           title="Everything a debt advice firm runs on"
-          description="Use one product or the whole suite. Each one hands over to the next without re-typing."
+          description="Use one product or the whole suite. Each one hands over to the next without re-typing, and DeskVerge also works on its own."
         />
         <div className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {products.map((p, i) => (

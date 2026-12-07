@@ -88,6 +88,11 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
               </Reveal>
             ))}
           </div>
+          {product.standalone && (
+            <p className="mx-auto mt-10 max-w-xl text-center text-sm font-medium text-slate-700">
+              Available as a standalone product for firms that only need this.
+            </p>
+          )}
           {product.status === 'Planned' && (
             <p className="mx-auto mt-10 max-w-xl text-center text-sm text-slate-500">
               {product.name} is planned. Book a demo to talk about what you need from it.

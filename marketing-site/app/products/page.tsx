@@ -5,7 +5,7 @@ import CtaBanner from '@/components/ui/CtaBanner';
 
 export const metadata: Metadata = {
   title: 'Products',
-  description: 'LeadVerge, QualifyVerge, DMPVerge, DraftVerge, IVAVerge and the Dialer: the DebtVerge suite for debt advice firms.',
+  description: 'LeadVerge, QualifyVerge, DMPVerge, DraftVerge, IVAVerge, DeskVerge and the Dialer: the DebtVerge suite for debt advice firms.',
   alternates: { canonical: '/products' },
 };
 

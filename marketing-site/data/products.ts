@@ -12,6 +12,7 @@ export type Product = {
   features: { title: string; text: string }[];
   flow: { icon: IconName; label: string; sub: string }[];
   next?: string;
+  standalone?: boolean;
 };
 
 export const products: Product[] = [
@@ -119,6 +120,25 @@ export const products: Product[] = [
       { icon: 'phone', label: 'Call', sub: 'From the case' },
       { icon: 'mic', label: 'Recorded', sub: 'With the case' },
       { icon: 'notes', label: 'Wrap-up', sub: 'Outcome saved' },
+    ],
+  },
+  {
+    slug: 'deskverge',
+    name: 'DeskVerge',
+    status: 'Planned',
+    tagline: 'Customer service, without the chaos.',
+    summary:
+      'A customer service desk for your team. Use it on its own, or alongside DMPVerge so every client conversation sits next to their case.',
+    standalone: true,
+    features: [
+      { title: 'One shared inbox', text: 'Every customer message in one place.' },
+      { title: 'Nothing gets lost', text: 'Every request has an owner and a status.' },
+      { title: 'Standalone or connected', text: 'Works without DMPVerge, and better with it.' },
+    ],
+    flow: [
+      { icon: 'inbox', label: 'Inbox', sub: 'Every channel' },
+      { icon: 'clipboard', label: 'Ticket', sub: 'Owned and tracked' },
+      { icon: 'message', label: 'Reply', sub: 'Resolved' },
     ],
   },
 ];
