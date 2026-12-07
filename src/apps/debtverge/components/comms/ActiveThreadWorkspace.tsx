@@ -7,6 +7,7 @@ import {
 import { supabase } from "@/core/supabase";
 import { CHANNEL_META, FCA_TEMPLATES, type FcaTemplate } from "@/apps/debtverge/components/comms/CommsFeed";
 import { formatDateTime, formatDuration } from "@/core/format";
+import { RouteToGroup } from "@/apps/debtverge/components/comms/RouteToGroup";
 import { assignThreadToAgent, sendMessage } from "@/apps/debtverge/lib/comms-hooks";
 import { queueMessage } from "@/apps/debtverge/lib/outbox-hooks";
 import { ThreadLabelBar } from "@/apps/debtverge/components/comms/ThreadLabelBar";
@@ -137,6 +138,8 @@ export function ActiveThreadWorkspace({
                 {assigning ? "..." : "Assign to Me"}
               </button>
             )}
+
+            <RouteToGroup caseId={item.caseId} onRouted={onAssigned} />
 
             {/* Re-assign */}
             <button

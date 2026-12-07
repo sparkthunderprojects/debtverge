@@ -226,6 +226,7 @@ export function TeamCommsWorkspace({
           onSearchChange={setSearch}
           onThreadSelect={setSelectedThreadId}
           onNewMessage={handleNewMessage}
+          onRoutingChanged={() => void reloadQueue()}
           labels={threadLabels.byThread}
           statuses={threadLabels.statuses}
           statusByKey={threadLabels.statusByKey}

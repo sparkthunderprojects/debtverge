@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import {
   Inbox, Search, Plus, UserCheck, AlertCircle, Archive,
-  ShieldAlert, ChevronDown, X, Mail, Phone, MessageSquare,
+  ShieldAlert, ChevronDown, Users, X, Mail, Phone, MessageSquare,
 } from "lucide-react";
 import { CHANNEL_META } from "@/apps/debtverge/components/comms/CommsFeed";
 import { relativeTime } from "@/core/format";
 import { TONE_CLASS, type ThreadLabel, type ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
 import { useSavedViews, viewMatches, type SavedView } from "@/apps/debtverge/lib/view-hooks";
+import { RoutingPanel } from "@/apps/debtverge/components/comms/RoutingPanel";
 import { SavedViewsList, ViewEditor } from "@/apps/debtverge/components/comms/SavedViews";
 import type { QueueItem, FilterTab, DepartmentFilter } from "@/apps/debtverge/components/comms/comms-shared";
 import {
@@ -35,14 +36,16 @@ interface ThreadQueueSidebarProps {
   statusByKey: Map<string, ThreadStatus>;
   allTags: string[];
   canShareViews?: boolean;
+  onRoutingChanged?: () => void;
 }
 
 export function ThreadQueueSidebar({
   queue, loading, activeFilter, search, selectedThreadId, agentId,
   onFilterChange, onSearchChange, onThreadSelect, onNewMessage,
-  labels, statuses, statusByKey, allTags, canShareViews = false,
+  labels, statuses, statusByKey, allTags, canShareViews = false, onRoutingChanged,
 }: ThreadQueueSidebarProps) {
   const savedViews = useSavedViews();
+  const [routingOpen, setRoutingOpen] = useState(false);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SavedView | "new" | null>(null);
   const activeView = savedViews.views.find((v) => v.id === activeViewId) ?? null;
@@ -194,6 +197,13 @@ export function ThreadQueueSidebar({
           );
         })}
       </div>
+
+      <div className="shrink-0 border-t border-slate-200 px-2 py-1.5 dark:border-slate-700">
+        <button onClick={() => setRoutingOpen(true)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <Users className="h-3.5 w-3.5 text-slate-400" />Routing and availability
+        </button>
+      </div>
+      {routingOpen && <RoutingPanel onClose={() => setRoutingOpen(false)} onChanged={() => onRoutingChanged?.()} />}
 
       {/* ---- Saved views ---- */}
       <SavedViewsList views={savedViews.views} queue={queue} labels={labels} agentId={agentId} activeViewId={activeViewId} onSelect={setActiveViewId} onManage={setEditing} />
