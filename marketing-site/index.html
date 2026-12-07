@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DebtVerge: software for debt management firms</title>
+<meta name="description" content="DebtVerge brings case management, payments, communications, complaints and call compliance for debt management firms into one platform, built around FCA expectations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E6B52'/%3E%3Cpath d='M6 9 L14 13 L19 19 L26 23' stroke='%23F3F5F0' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='26' cy='23' r='2.6' fill='%23E9B33C'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a firm's books. Ruled ledger lines carry the structure; the running-balance line (the logo mark) is the one recurring motif.
+   Single light theme by choice. */
+:root{
+  --paper:#F3F5F0; --paper-2:#E9EEE7; --ink:#14231F; --ink-2:#44564F; --verge:#1E6B52; --verge-deep:#0C2B24; --rule:#C7D2C9; --signal:#E9B33C; --signal-ink:#6B4A00;
+  --display:"Newsreader",Georgia,"Times New Roman",serif; --body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --gutter:clamp(16px,4vw,40px); --max:1160px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+img,svg{max-width:100%;display:block}
+a{color:var(--verge);text-underline-offset:3px}
+a:hover{color:var(--verge-deep)}
+:focus-visible{outline:3px solid var(--signal);outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:6px;z-index:100}
+.skip:focus{left:8px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
+h1,h2,h3{font-family:var(--display);font-weight:500;letter-spacing:-.015em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.5rem,5.6vw,4.4rem)}
+h2{font-size:clamp(1.9rem,3.6vw,2.9rem)}
+h3{font-size:1.45rem;line-height:1.2}
+p{margin:0}
+.lede{font-size:1.2rem;color:var(--ink-2);max-width:34em}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+.top{position:sticky;top:0;z-index:50;background:rgba(243,245,240,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.top .wrap{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font:600 1.25rem/1 var(--display);color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.nav{display:flex;gap:22px;margin-left:auto;font-size:.95rem}
+.nav a{color:var(--ink-2);text-decoration:none;padding:6px 0}
+.nav a:hover{color:var(--ink);text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;padding:12px 20px;font:600 .98rem/1 var(--body);text-decoration:none;border:1.5px solid var(--verge);background:var(--verge);color:#fff;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--verge-deep);border-color:var(--verge-deep);color:#fff}
+.btn.ghost{background:transparent;color:var(--verge)}
+.btn.ghost:hover{background:var(--paper-2);color:var(--verge-deep)}
+.top .btn{padding:9px 16px;font-size:.92rem}
+.login{color:var(--ink-2);font-size:.92rem;text-decoration:none}
+.login:hover{color:var(--ink);text-decoration:underline}
+
+/* hero */
+.hero{padding:clamp(40px,7vw,88px) 0 clamp(48px,7vw,80px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);align-items:start}
+.hero p.lede{margin-top:22px}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.fine{font-size:.85rem;color:var(--ink-2);margin-top:22px;max-width:30em}
+
+/* ledger */
+.ledger{background:#fff;border:1px solid var(--rule);border-radius:10px;box-shadow:0 1px 0 var(--rule);overflow:hidden}
+.ledger-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:2px solid var(--ink);background:var(--paper-2)}
+.ledger-head strong{font:600 1.05rem var(--display)}
+.ledger-head span{font-size:.85rem;color:var(--ink-2)}
+.cols,.row{display:grid;grid-template-columns:64px minmax(0,1fr) 112px;gap:14px;align-items:baseline;padding:11px 18px}
+.cols{font-size:.8rem;color:var(--ink-2);border-bottom:1px solid var(--rule);font-weight:600}
+.cols span:last-child,.row .bal{text-align:right}
+.row{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);font:inherit;color:inherit;cursor:pointer;position:relative}
+.row:hover{background:var(--paper)}
+.row[aria-expanded="true"]{background:#FBF3DD}
+.row[aria-expanded="true"]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--signal)}
+.row .d{font-size:.85rem;color:var(--ink-2)}
+.row .ev{font-size:.95rem;line-height:1.4}
+.row .tag{display:inline-block;margin-left:8px;font-size:.74rem;font-weight:600;color:var(--verge);background:var(--paper-2);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.row .bal{font-weight:600;font-size:.95rem}
+.detail{padding:16px 18px 18px;background:#FBF3DD;font-size:.95rem;color:var(--signal-ink);border-top:0;min-height:5.6em}
+.detail b{color:var(--ink)}
+.sweep{animation:sweep 1.4s .3s ease-out 1 both}
+@keyframes sweep{0%{background:#FBF3DD}100%{background:transparent}}
+
+/* sections */
+section{padding:clamp(56px,8vw,104px) 0}
+.rule-top{border-top:1px solid var(--rule)}
+.sec-head{max-width:40em;margin-bottom:clamp(28px,4vw,48px)}
+.sec-head p{margin-top:16px;color:var(--ink-2);font-size:1.1rem}
+
+/* suite index */
+.index{border-top:2px solid var(--ink)}
+.index .item{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,6fr) 110px;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--rule)}
+.index h3{font-size:1.5rem}
+.index p{color:var(--ink-2)}
+.pill{justify-self:end;font-size:.8rem;font-weight:600;border-radius:99px;padding:4px 12px;background:var(--paper-2);color:var(--verge)}
+.pill.add{background:#FBF3DD;color:var(--signal-ink)}
+
+/* deep dives */
+.dive{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(28px,5vw,72px);align-items:start}
+.dive.flip{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+.dive.flip .copy{order:2}
+.copy h2{margin-bottom:18px}
+.copy .lede{font-size:1.1rem}
+.points{list-style:none;margin:26px 0 0;padding:0;border-top:1px solid var(--rule)}
+.points li{padding:12px 0 12px 26px;border-bottom:1px solid var(--rule);position:relative;font-size:.98rem}
+.points li::before{content:"";position:absolute;left:2px;top:1.15em;width:12px;height:2px;background:var(--verge)}
+.points b{font-weight:600}
+.panel{background:#fff;border:1px solid var(--rule);border-radius:10px;overflow:hidden;font-size:.9rem}
+.panel .ph{padding:11px 16px;background:var(--paper-2);border-bottom:2px solid var(--ink);font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.panel .ph small{font-weight:400;color:var(--ink-2)}
+.msg{padding:12px 16px;border-bottom:1px solid var(--rule)}
+.msg:last-child{border-bottom:0}
+.msg .who{display:flex;justify-content:space-between;font-size:.8rem;color:var(--ink-2);margin-bottom:3px}
+.chip{display:inline-block;font-size:.74rem;font-weight:600;border-radius:99px;padding:2px 9px;background:var(--paper-2);color:var(--verge)}
+.chip.warn{background:#FBF3DD;color:var(--signal-ink)}
+.chip.bad{background:#F6E1DC;color:#8A2D1B}
+.note{background:#FBF3DD}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.tile{padding:16px;border-bottom:1px solid var(--rule)}
+.tile:nth-child(odd){border-right:1px solid var(--rule)}
+.tile .k{font-size:.8rem;color:var(--ink-2)}
+.tile .v{font:500 1.9rem/1.2 var(--display);font-variant-numeric:tabular-nums}
+.tile .s{font-size:.8rem;color:var(--ink-2)}
+.clock{padding:14px 16px;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline}
+.clock:last-child{border-bottom:0}
+.bar{grid-column:1/-1;height:6px;background:var(--paper-2);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--verge)}
+.bar i.late{background:var(--signal)}
+.script{padding:10px 16px;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;gap:10px;align-items:center}
+.script .h{font-size:.76rem;color:var(--ink-2);font-weight:600}
+.script em{font-style:normal;font-size:.8rem;font-weight:600;text-align:center;border-radius:6px;padding:3px 0}
+.y{background:#DDEEE5;color:#14543E}.n{background:#F6E1DC;color:#8A2D1B}.u{background:var(--paper-2);color:var(--ink-2)}
+.illu{font-size:.78rem;color:var(--ink-2);margin-top:10px}
+
+/* dark security */
+.dark{background:var(--verge-deep);color:#E6EEE9}
+.dark h2{color:#fff}
+.dark .sec-head p{color:#B9CBC3}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid #2C4A41}
+.fact{padding:24px 24px 26px 0;border-bottom:1px solid #2C4A41}
+.fact:not(:nth-child(3n+1)){padding-left:24px;border-left:1px solid #2C4A41}
+.fact h3{font-size:1.2rem;color:#fff;margin-bottom:8px}
+.fact p{font-size:.95rem;color:#B9CBC3}
+
+/* family */
+.path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--rule);background:#fff;border-radius:10px;overflow:hidden}
+.stage{padding:20px 18px;border-right:1px solid var(--rule)}
+.stage:last-child{border-right:0}
+.stage h3{font-size:1.2rem;margin-bottom:6px}
+.stage p{font-size:.88rem;color:var(--ink-2)}
+.stage.here{background:#FBF3DD;box-shadow:inset 0 4px 0 var(--signal)}
+
+/* faq */
+.faq{max-width:46em;border-top:2px solid var(--ink)}
+.faq details{border-bottom:1px solid var(--rule)}
+.faq summary{cursor:pointer;list-style:none;padding:18px 36px 18px 0;font:500 1.2rem/1.3 var(--display);position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:6px;top:15px;font:400 1.6rem var(--body);color:var(--verge)}
+.faq details[open] summary::after{content:"\2212"}
+.faq details p{padding:0 36px 20px 0;color:var(--ink-2)}
+
+/* contact + footer */
+.contact{background:var(--paper-2)}
+.contact .box{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(24px,5vw,64px);align-items:center}
+.addr{margin-top:18px;font-size:1rem}
+footer{padding:36px 0 48px;font-size:.88rem;color:var(--ink-2);border-top:1px solid var(--rule)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
+
+@media (max-width:960px){
+  .hero .wrap,.dive,.dive.flip,.contact .box{grid-template-columns:minmax(0,1fr)}
+  .dive.flip .copy{order:0}
+  .facts{grid-template-columns:minmax(0,1fr)}
+  .fact,.fact:not(:nth-child(3n+1)){padding:22px 0;border-left:0}
+  .path{grid-template-columns:minmax(0,1fr)}
+  .stage{border-right:0;border-bottom:1px solid var(--rule)}.stage:last-child{border-bottom:0}
+  .nav{display:none}
+  .top .wrap{gap:16px}.top .btn{margin-left:auto}
+}
+@media (max-width:640px){
+  .index .item{grid-template-columns:minmax(0,1fr);gap:8px}.pill{justify-self:start}
+  .cols,.row{grid-template-columns:54px minmax(0,1fr) 92px;gap:10px;padding-left:14px;padding-right:14px}
+  .script{grid-template-columns:minmax(0,1fr) 62px 62px}
+  .login{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="DebtVerge home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1E6B52"/><path d="M6 9 L14 13 L19 19 L26 23" stroke="#F3F5F0" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="23" r="2.6" fill="#E9B33C"/></svg>
+      DebtVerge
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#suite">Platform</a><a href="#communications">Communications</a><a href="#payments">Payments</a><a href="#conduct">Complaints</a><a href="#calls">Calls</a><a href="#security">Security</a><a href="#faq">Questions</a>
+    </nav>
+    <a class="login" href="https://app.debtverge.com">Log in</a>
+    <a class="btn" href="#demo">Book a demo</a>
+  </div>
+</header>
+
+<main id="main">
+<div id="top"></div>
+
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap">
+    <div>
+      <h1 id="h1">Your whole DMP book, in one place.</h1>
+      <p class="lede">DebtVerge is case management, payments, communications, complaints and call compliance for debt management firms, built around the expectations of the FCA.</p>
+      <div class="cta-row">
+        <a class="btn" href="#demo">Book a demo</a>
+        <a class="btn ghost" href="#suite">See what is inside</a>
+      </div>
+      <p class="fine">Screens on this page are illustrative and use example data.</p>
+    </div>
+
+    <div>
+      <div class="ledger" role="group" aria-label="Example case history. Select a line for detail.">
+        <div class="ledger-head"><strong>Case DV-20418, example client</strong><span>One record. Every team touches it.</span></div>
+        <div class="cols" aria-hidden="true"><span>Date</span><span>What happened</span><span>Balance</span></div>
+        <div id="rows"></div>
+        <div class="detail" id="detail" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="suite" class="rule-top" aria-labelledby="suite-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="suite-h">What a DMP firm runs on, in one platform</h2>
+      <p>Every part shares the same client record, the same audit trail and the same access rules, so advisers stop switching between systems.</p>
+    </div>
+    <div class="index">
+      <div class="item"><h3>Case management</h3><p>One screen per client with the plan, creditors, diary, notes and documents. One search bar finds a client by name, phone, email, date of birth, address or case number.</p><span class="pill">Included</span></div>
+      <div class="item"><h3>Communications</h3><p>Email, SMS and WhatsApp in a single conversation per case, with true delivery status and a phone number for each firm.</p><span class="pill">Included</span></div>
+      <div class="item"><h3>Payment Suite</h3><p>Money in, creditor payouts, bank reconciliation, client money and fees across the whole firm, with a second person approving payouts.</p><span class="pill">Included</span></div>
+      <div class="item"><h3>Complaints and vulnerability</h3><p>Complaint clocks start when the client first complained. Vulnerability changes go to a manager for approval.</p><span class="pill">Included</span></div>
+      <div class="item"><h3>Reports and bulk updates</h3><p>Manager reports with CSV export, and bulk creditor updates from a spreadsheet, previewed before anything changes.</p><span class="pill">Included</span></div>
+      <div class="item"><h3>Phone</h3><p>A softphone in the browser. Calls, recordings, notes, transfers and wrap-ups land in the client's case.</p><span class="pill add">Add-on</span></div>
+      <div class="item"><h3>Call compliance</h3><p>Your own call script, marked point by point from the transcript, with a human call listener confirming before any score counts.</p><span class="pill add">Add-on</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="communications" class="rule-top" aria-labelledby="comms-h">
+  <div class="wrap dive">
+    <div class="copy">
+      <h2 id="comms-h">One conversation per client, whichever channel they use</h2>
+      <p class="lede">A client who emails on Monday and texts on Tuesday is one thread. Replies go out on the channel the adviser picks, and every message shows whether it was actually delivered.</p>
+      <ul class="points">
+        <li><b>Each firm has its own number.</b> Inbound messages are matched to your cases only, and anything unmatched waits in a queue for a manager to file.</li>
+        <li><b>Work the queue your way.</b> Saved views, statuses and tags, routing groups with working hours and case limits, and saved replies for the whole firm or one adviser.</li>
+        <li><b>Automation that stays inside the firm.</b> Triggers can tag, assign, route or leave a private note. They never message a client.</li>
+        <li><b>Private notes, message search and transcripts.</b> Every transcript download is recorded.</li>
+        <li><b>Response-time reports</b> for managers: first reply, busiest times, and each teammate's workload.</li>
+        <li><b>Optional AI drafts.</b> Summaries and suggested replies, switched on by a manager. A person reads and sends every message.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="panel" role="img" aria-label="Example conversation with email, SMS and a private note">
+        <div class="ph"><span>Sam J.</span><small>DV-20418 · Waiting on client</small></div>
+        <div class="msg"><div class="who"><span>Client · SMS</span><span>09:02</span></div>Can I move my payment to the 15th?</div>
+        <div class="msg"><div class="who"><span>Adviser · SMS</span><span>09:20 <span class="chip">Delivered</span></span></div>Yes, we can do that. I am sending the change for approval now.</div>
+        <div class="msg note"><div class="who"><span>Private note · team only</span><span>09:22</span></div>Plan variation needs manager sign-off. Client works nights; call after 2pm.</div>
+        <div class="msg"><div class="who"><span>Adviser · Email</span><span>14:05 <span class="chip bad">Failed</span></span></div>Confirmation of your new payment date. The address bounced, so we will text instead.</div>
+      </div>
+      <p class="illu">Illustrative screen with example data.</p>
+    </div>
+  </div>
+</section>
+
+<section id="payments" class="rule-top" aria-labelledby="pay-h">
+  <div class="wrap dive flip">
+    <div>
+      <div class="panel" role="img" aria-label="Example payment suite figures">
+        <div class="ph"><span>Payment Suite</span><small>Whole firm</small></div>
+        <div class="tiles">
+          <div class="tile"><div class="k">Overdue</div><div class="v">£18,240</div><div class="s">across 41 clients</div></div>
+          <div class="tile"><div class="k">Due today</div><div class="v">£6,905</div><div class="s">across 28 clients</div></div>
+          <div class="tile"><div class="k">Payouts awaiting approval</div><div class="v">3 runs</div><div class="s">second manager needed</div></div>
+          <div class="tile"><div class="k">Client money check</div><div class="v">Balanced</div><div class="s">last reconciled yesterday</div></div>
+        </div>
+      </div>
+      <p class="illu">Illustrative screen with example data.</p>
+    </div>
+    <div class="copy">
+      <h2 id="pay-h">A missed payment should not lock a client out</h2>
+      <p class="lede">When a payment is missed, DebtVerge sends a secure pay link by SMS or email that works without a login. If there are no contact details, it raises a task for the adviser instead.</p>
+      <ul class="points">
+        <li><b>Creditor payouts done pro rata,</b> prepared by one person and approved by another.</li>
+        <li><b>Client money controls.</b> Reconciliation history, holds, and a five-business-day rule that knows about bank holidays.</li>
+        <li><b>A fee engine</b> with your rules, showing fees taken against fees due and what is left to distribute.</li>
+        <li><b>Firm-wide view</b> of money in, payouts, bank matching and fees, with the sensitive parts visible to managers only.</li>
+        <li><b>Annual statements</b> and review tasks generated for each case.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="conduct" class="rule-top" aria-labelledby="conduct-h">
+  <div class="wrap dive">
+    <div class="copy">
+      <h2 id="conduct-h">Complaints and vulnerability handled the way you would want to be audited</h2>
+      <p class="lede">A message that reads like a complaint is flagged on the case. The five-working-day and eight-week clocks start from the day the client first complained, not the day someone logged it.</p>
+      <ul class="points">
+        <li><b>Acknowledgement goes out automatically</b> and the complaint is only marked acknowledged once it is actually sent.</li>
+        <li><b>The handler is a manager other than the case adviser.</b> Vulnerable clients are marked high priority and sorted first.</li>
+        <li><b>A final response needs an outcome, written reasoning, the root cause and who was at fault.</b> A complaint cannot close without them.</li>
+        <li><b>Redress is requested by one manager and approved by another,</b> then marked paid.</li>
+        <li><b>Changes to vulnerability and care details</b> are submitted for review rather than applied silently.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="panel" role="img" aria-label="Example complaint clocks">
+        <div class="ph"><span>Complaint, example client</span><small>Handler: a manager</small></div>
+        <div class="clock"><span>Acknowledge</span><span class="chip">Sent day 1 of 5</span><div class="bar"><i style="width:20%"></i></div></div>
+        <div class="clock"><span>Investigation</span><span class="chip">Week 3 of 8</span><div class="bar"><i style="width:38%"></i></div></div>
+        <div class="clock"><span>Final response</span><span class="chip warn">Due week 7</span><div class="bar"><i class="late" style="width:12%"></i></div></div>
+      </div>
+      <p class="illu">Illustrative screen with example data.</p>
+    </div>
+  </div>
+</section>
+
+<section id="calls" class="rule-top" aria-labelledby="calls-h">
+  <div class="wrap dive flip">
+    <div>
+      <div class="panel" role="img" aria-label="Example call script marking">
+        <div class="ph"><span>Call review</span><small>Firm script, version 4</small></div>
+        <div class="script"><span class="h">Script point</span><span class="h">AI suggests</span><span class="h">Reviewer</span></div>
+        <div class="script"><span>Recording notice given</span><em class="y">Yes</em><em class="y">Yes</em></div>
+        <div class="script"><span>Fees and costs explained</span><em class="y">Yes</em><em class="y">Yes</em></div>
+        <div class="script"><span>Vulnerability asked about</span><em class="n">No</em><em class="y">Yes</em></div>
+        <div class="script"><span>Next steps confirmed</span><em class="u">Unclear</em><em class="y">Yes</em></div>
+      </div>
+      <p class="illu">Illustrative screen with example data. The score is worked out only from the reviewer's answers.</p>
+    </div>
+    <div class="copy">
+      <h2 id="calls-h">Calls that land in the case, and a review you can defend</h2>
+      <p class="lede">Advisers call from a browser softphone that always starts from a client, so the recording, notes and outcome belong to the case. Call compliance then marks the call against your own script.</p>
+      <ul class="points">
+        <li><b>Transfers, conference calls and callbacks,</b> with every step logged.</li>
+        <li><b>Recording with a notice,</b> pause only with a recorded reason, and playback by short-lived link with every view logged.</li>
+        <li><b>Your script, your wording.</b> Versions are kept, and each review is frozen to the version in force.</li>
+        <li><b>AI marks every point with quoted evidence. A person confirms.</b> The AI never sets the score, and you can see how often it agreed with the reviewer.</li>
+        <li><b>Adviser QA, coaching, risk indicators</b> and regulatory reports.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="security" class="dark" aria-labelledby="sec-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="sec-h">Built to be inspected</h2>
+      <p>Controls live in the database, so they hold whichever screen or tool is used. Each one has automated tests.</p>
+    </div>
+    <div class="facts">
+      <div class="fact"><h3>Firm isolation</h3><p>One firm can never see another firm's clients, messages or money. This is enforced in the database, not only on screen.</p></div>
+      <div class="fact"><h3>Two-step sign-in</h3><p>Administrators can require an authenticator app for the whole firm. Staff who have not set it up cannot open cases.</p></div>
+      <div class="fact"><h3>An audit trail nobody can edit</h3><p>Case, money, complaint and call changes are recorded with before and after values, the person and the time.</p></div>
+      <div class="fact"><h3>Money and messages are never deleted</h3><p>Financial and communication records can be voided or withdrawn with a reason, never removed.</p></div>
+      <div class="fact"><h3>Restricted cases</h3><p>Sensitive cases can be hidden from advisers, with a log of who viewed them.</p></div>
+      <div class="fact"><h3>Erasure with guard rails</h3><p>Personal data can be erased on request, and the platform refuses while client money, an open complaint or a payout is outstanding.</p></div>
+      <div class="fact"><h3>Recordings stay private</h3><p>Call recordings sit in private storage and are played only through a logged, short-lived link.</p></div>
+      <div class="fact"><h3>Licences enforced</h3><p>Add-ons such as Phone and Call compliance are switched on per firm, and the database enforces it.</p></div>
+      <div class="fact"><h3>AI is off until you switch it on</h3><p>AI help is a firm setting. It drafts for a person to review and never sends or scores anything on its own.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="family" aria-labelledby="fam-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="fam-h">DebtVerge is part of a connected family</h2>
+      <p>The platforms for each stage of a client's journey are designed to hand cases to one another. DebtVerge is the DMP platform. The others are planned.</p>
+    </div>
+    <div class="path">
+      <div class="stage"><h3>LeadVerge</h3><p>First fact-find. Planned.</p></div>
+      <div class="stage"><h3>QualifyVerge</h3><p>Deeper checks and the choice of DMP or IVA. Planned.</p></div>
+      <div class="stage here"><h3>DebtVerge</h3><p>The DMP platform on this page.</p></div>
+      <div class="stage"><h3>DraftVerge</h3><p>IVA drafting and creditors' meeting. Planned.</p></div>
+      <div class="stage"><h3>IVAVerge</h3><p>Running an arranged IVA. Planned.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="rule-top" aria-labelledby="faq-h">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="faq-h">Questions firms ask</h2></div>
+    <div class="faq">
+      <details><summary>Who is DebtVerge for?</summary><p>Debt management firms that want one platform for case management, payments, communications, complaints and call compliance. Teams are set up as advisers, team managers and operations managers, each with their own home screen.</p></details>
+      <details><summary>Can we move our current cases across?</summary><p>That is one of the things to cover in a demo. Bring a description of your current system and we will talk through how your cases would come across.</p></details>
+      <details><summary>Does the AI send anything to our clients?</summary><p>No. AI help is off by default and a manager switches it on. It writes drafts that an adviser reads and sends, and in call compliance it never sets the score. A human listener confirms every mark.</p></details>
+      <details><summary>How do the Phone and Call compliance add-ons work?</summary><p>They are licensed per firm and can be taken together or on their own. When both are on, calls flow straight into compliance review with no extra steps.</p></details>
+      <details><summary>Where is our data held?</summary><p>Today the platform runs in the UK (London). We will confirm hosting and sub-processor details in writing as part of onboarding.</p></details>
+      <details><summary>How is it priced?</summary><p>Firms are licensed per firm, with Phone and Call compliance as add-ons. Ask us for a quote in the demo.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="demo" class="contact" aria-labelledby="demo-h">
+  <div class="wrap box">
+    <div>
+      <h2 id="demo-h">See DebtVerge with your own case types</h2>
+      <p class="lede" style="margin-top:16px">Book a walkthrough for your operations and compliance leads. We will use examples from your firm.</p>
+    </div>
+    <div>
+      <a class="btn" href="mailto:hello@debtverge.com?subject=DebtVerge%20demo">Email to book a demo</a>
+      <p class="addr">Or write to <a href="mailto:hello@debtverge.com">hello@debtverge.com</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 DebtVerge</span>
+    <a href="https://app.debtverge.com">Log in to the platform</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // Example history for one case. Entirely illustrative.
+  var events=[
+    {d:"3 Nov",e:"Plan agreed with 6 creditors",t:"Case",b:"£14,820.00",x:"<b>One screen per client.</b> The plan, creditors, diary and documents sit in one place, found by a single search bar."},
+    {d:"1 Dec",e:"Payment of £210.00 missed. Pay link sent by text",t:"Payments",b:"£14,820.00",x:"<b>No lock-out.</b> A secure pay link goes out by SMS or email and works without a login. With no contact details, the adviser gets a task."},
+    {d:"1 Dec",e:"Text delivered to the client",t:"Communications",b:"£14,820.00",x:"<b>True delivery status.</b> Every message shows whether it was queued, delivered or failed, in the same thread as the client's emails."},
+    {d:"2 Dec",e:"Client pays £210.00 using the link",t:"Payments",b:"£14,610.00",x:"<b>Balance updates for the whole firm.</b> The payment appears in the Payment Suite and on the case straight away."},
+    {d:"2 Dec",e:"Reply flagged as a possible complaint",t:"Complaints",b:"£14,610.00",x:"<b>The clock starts from the client's message.</b> An acknowledgement is queued automatically and a manager other than the adviser is made the handler."},
+    {d:"3 Dec",e:"Call recorded and marked against the firm's script",t:"Calls",b:"£14,610.00",x:"<b>AI suggests, a person decides.</b> Every script point is marked from the transcript with quoted evidence, and the listener confirms before the score counts."},
+    {d:"4 Dec",e:"Vulnerability noted, sent to a manager",t:"Vulnerability",b:"£14,610.00",x:"<b>Approval, not guesswork.</b> A manager approves vulnerability changes, and vulnerable clients sort to the top of the work queue."}
+  ];
+  var rows=document.getElementById("rows"), detail=document.getElementById("detail"), btns=[];
+  function pick(i){
+    btns.forEach(function(b,j){b.setAttribute("aria-expanded",j===i?"true":"false")});
+    detail.innerHTML=events[i].x;
+  }
+  events.forEach(function(ev,i){
+    var b=document.createElement("button");
+    b.type="button"; b.className="row sweep"; b.style.animationDelay=(0.3+i*0.12)+"s";
+    b.setAttribute("aria-expanded","false");
+    b.innerHTML='<span class="d num">'+ev.d+'</span><span class="ev">'+ev.e+'<span class="tag">'+ev.t+'</span></span><span class="bal num">'+ev.b+'</span>';
+    b.addEventListener("click",function(){pick(i)});
+    rows.appendChild(b); btns.push(b);
+  });
+  pick(1);
+})();
+</script>
+</body>
+</html>
