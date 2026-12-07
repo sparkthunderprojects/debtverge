@@ -19,6 +19,7 @@ import type { QueueItem, FilterTab } from "@/apps/debtverge/components/comms/com
 import { mapPlanToPipeline, rowToComm } from "@/apps/debtverge/components/comms/comms-shared";
 import { addAuditMilestone } from "@/apps/debtverge/lib/debt-hooks";
 import { useSoftphoneOptional } from "@/apps/debtverge/lib/softphone";
+import { useThreadLabels } from "@/apps/debtverge/lib/thread-label-hooks";
 
 // ============================================================
 // Team Communications Workspace — 3-Column Full-Panel Layout
@@ -28,6 +29,7 @@ export function TeamCommsWorkspace({
   agentId, agentName, selectedCaseId, onViewCaseRecord,
 }: { agentId: string; agentName: string; selectedCaseId?: string | null; onViewCaseRecord?: () => void }) {
   const phone = useSoftphoneOptional();
+  const threadLabels = useThreadLabels();
   // ---- Shared state across all 3 columns ----
   const [activeQueue, setActiveQueue] = useState<FilterTab>("my_assigned");
   const [search, setSearch] = useState("");
@@ -224,6 +226,10 @@ export function TeamCommsWorkspace({
           onSearchChange={setSearch}
           onThreadSelect={setSelectedThreadId}
           onNewMessage={handleNewMessage}
+          labels={threadLabels.byThread}
+          statuses={threadLabels.statuses}
+          statusByKey={threadLabels.statusByKey}
+          allTags={threadLabels.allTags}
         />
       </div>
 
@@ -238,6 +244,10 @@ export function TeamCommsWorkspace({
             onCloseThread={handleCloseThread}
             onReassign={handleReassign}
             onViewCaseRecord={onViewCaseRecord}
+            label={threadLabels.byThread.get(selectedItem.threadId)}
+            statuses={threadLabels.statuses}
+            canEditStatuses={threadLabels.canEditStatuses}
+            onLabelsChanged={threadLabels.reload}
           />
         ) : (
           <div className="panel flex h-full flex-col items-center justify-center text-slate-400">

@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { CHANNEL_META } from "@/apps/debtverge/components/comms/CommsFeed";
 import { relativeTime } from "@/core/format";
+import { TONE_CLASS, type ThreadLabel, type ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
 import type { QueueItem, FilterTab, DepartmentFilter } from "@/apps/debtverge/components/comms/comms-shared";
 import {
   FILTER_TABS, DEPARTMENT_FILTERS, PIPELINE_BADGE,
@@ -27,12 +28,19 @@ interface ThreadQueueSidebarProps {
   onSearchChange: (search: string) => void;
   onThreadSelect: (threadId: string) => void;
   onNewMessage: () => void;
+  labels: Map<string, ThreadLabel>;
+  statuses: ThreadStatus[];
+  statusByKey: Map<string, ThreadStatus>;
+  allTags: string[];
 }
 
 export function ThreadQueueSidebar({
   queue, loading, activeFilter, search, selectedThreadId, agentId,
   onFilterChange, onSearchChange, onThreadSelect, onNewMessage,
+  labels, statuses, statusByKey, allTags,
 }: ThreadQueueSidebarProps) {
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [tagFilter, setTagFilter] = useState<string>("");
   const [activeDept, setActiveDept] = useState<DepartmentFilter | null>(null);
   const [deptOpen, setDeptOpen] = useState(false);
 
@@ -70,6 +78,12 @@ export function ThreadQueueSidebar({
     if (activeDept) {
       result = result.filter((q) => departmentForPipeline(q.planType) === activeDept);
     }
+    if (statusFilter) {
+      result = result.filter((q) => (statusFilter === "none" ? !labels.get(q.threadId)?.status : labels.get(q.threadId)?.status === statusFilter));
+    }
+    if (tagFilter) {
+      result = result.filter((q) => labels.get(q.threadId)?.tags.includes(tagFilter));
+    }
     if (search.trim()) {
       const sq = search.toLowerCase();
       result = result.filter((item) =>
@@ -78,7 +92,7 @@ export function ThreadQueueSidebar({
       );
     }
     return result;
-  }, [queue, activeFilter, activeDept, search, agentId]);
+  }, [queue, activeFilter, activeDept, search, agentId, statusFilter, tagFilter, labels]);
 
   const folderIcons: Record<FilterTab, React.ReactNode> = {
     my_assigned: <UserCheck className="h-4 w-4" />,
@@ -120,6 +134,19 @@ export function ThreadQueueSidebar({
             placeholder="Search by name or case ref..."
             className="input pl-8 text-xs"
           />
+        </div>
+
+        {/* ---- Status and tag filters ---- */}
+        <div className="mt-2 flex gap-1.5">
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px] dark:border-slate-600 dark:bg-slate-900">
+            <option value="">Any status</option>
+            <option value="none">No status</option>
+            {statuses.filter((s) => s.is_active).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </select>
+          <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px] dark:border-slate-600 dark:bg-slate-900">
+            <option value="">Any tag</option>
+            {allTags.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
         </div>
       </div>
 
@@ -258,6 +285,18 @@ export function ThreadQueueSidebar({
                         <ShieldAlert className="h-2.5 w-2.5" /> VULN
                       </span>
                     )}
+                    {(() => {
+                      const lb = labels.get(item.threadId);
+                      const st = lb?.status ? statusByKey.get(lb.status) : undefined;
+                      return (
+                        <>
+                          {st && <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-bold ${TONE_CLASS[st.tone]}`}>{st.label}</span>}
+                          {lb?.tags.slice(0, 2).map((t) => (
+                            <span key={t} className="shrink-0 truncate rounded-full bg-slate-100 px-1.5 py-0.5 text-[8px] font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-300">#{t}</span>
+                          ))}
+                        </>
+                      );
+                    })()}
                     {item.topic && (
                       <span className="shrink-0 truncate rounded-full bg-slate-100 px-1.5 py-0.5 text-[8px] font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-300">
                         {item.topic}

@@ -9,6 +9,8 @@ import { CHANNEL_META, FCA_TEMPLATES, type FcaTemplate } from "@/apps/debtverge/
 import { formatDateTime, formatDuration } from "@/core/format";
 import { assignThreadToAgent, sendMessage } from "@/apps/debtverge/lib/comms-hooks";
 import { queueMessage } from "@/apps/debtverge/lib/outbox-hooks";
+import { ThreadLabelBar } from "@/apps/debtverge/components/comms/ThreadLabelBar";
+import type { ThreadLabel, ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
 import { SavedRepliesButton } from "@/apps/debtverge/components/comms/SavedReplies";
 import { mergeReply, type MergeContext } from "@/apps/debtverge/lib/reply-hooks";
 import { ComplaintFlagBanner } from "@/apps/debtverge/components/debt/ComplaintFlagBanner";
@@ -30,12 +32,17 @@ interface ActiveThreadWorkspaceProps {
   agentName: string;
   onAssigned: () => void;
   onCloseThread: () => void;
+  label?: ThreadLabel;
+  statuses?: ThreadStatus[];
+  canEditStatuses?: boolean;
+  onLabelsChanged?: () => void;
   onReassign: () => void;
   onViewCaseRecord?: () => void;
 }
 
 export function ActiveThreadWorkspace({
   item, agentId, agentName, onAssigned, onCloseThread, onReassign, onViewCaseRecord,
+  label, statuses, canEditStatuses, onLabelsChanged,
 }: ActiveThreadWorkspaceProps) {
   const [messages, setMessages] = useState<DebtVergeCommunication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -170,6 +177,9 @@ export function ActiveThreadWorkspace({
           <span className="text-[10px] text-slate-400">·</span>
           <span className="text-[10px] text-slate-400">Case Ref: {item.caseNumber}</span>
         </div>
+        {statuses && onLabelsChanged && (
+          <ThreadLabelBar threadId={item.threadId} label={label} statuses={statuses} canEditStatuses={!!canEditStatuses} onChanged={onLabelsChanged} />
+        )}
       </div>
 
       <ComplaintFlagBanner caseId={item.caseId} clientName={item.debtorName} />
