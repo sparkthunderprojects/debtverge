@@ -43,6 +43,16 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
     Page: lazy(() => import("@/apps/deskverge/public").then((m) => ({ default: m.HelpFormRoute }))),
   },
   {
+    id: "deskverge-portal",
+    match: tokenMatch(/^\/help-centre\/([a-f0-9]{32}(?:\/a\/[a-z0-9-]+)?)\/?$/),
+    Page: lazy(() => import("@/apps/deskverge/public").then((m) => ({ default: m.PortalRoute }))),
+  },
+  {
+    id: "deskverge-ticket",
+    match: tokenMatch(/^\/ticket\/([a-f0-9]{32})\/?$/),
+    Page: lazy(() => import("@/apps/deskverge/public").then((m) => ({ default: m.TicketLinkRoute }))),
+  },
+  {
     id: "debtverge-pay",
     match: tokenMatch(/^\/pay\/([A-Za-z0-9]+)\/?$/),
     Page: lazy(() => import("@/apps/debtverge/public").then((m) => ({ default: m.PayRoute }))),

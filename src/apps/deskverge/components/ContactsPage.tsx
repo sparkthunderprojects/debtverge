@@ -1,12 +1,29 @@
 import { useState } from "react";
-import { Plus, Search, Users } from "lucide-react";
+import { Download, Plus, Search, Upload, Users } from "lucide-react";
 import { EmptyState } from "@/core/ui";
-import { saveContact, useContacts, type DeskContact } from "../lib/desk-hooks";
+import { downloadCSV } from "@/core/format";
+import { importContacts, saveContact, useContacts, type DeskContact } from "../lib/desk-hooks";
 
 export function ContactsPage({ canEdit, onOpenTickets }: { canEdit: boolean; onOpenTickets: (c: DeskContact) => void }) {
   const [q, setQ] = useState("");
   const { rows, error, reload } = useContacts(q);
   const [editing, setEditing] = useState<Partial<DeskContact> | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const exportCsv = () => downloadCSV("customers.csv", rows.map((c) => ({ Name: c.name, Email: c.email ?? "", Phone: c.phone ?? "", Company: c.company ?? "", Tickets: c.tickets })));
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    const split = (l: string) => (l.match(/("([^"]|"")*"|[^,]*)(,|$)/g) ?? []).map((c) => c.replace(/,$/, "").replace(/^"|"$/g, "").replace(/""/g, '"').trim());
+    if (lines.length < 2) { setNote("The file needs a header row and at least one customer."); return; }
+    const head = split(lines[0]).map((h) => h.toLowerCase());
+    const idx = (k: string) => head.indexOf(k);
+    const out = lines.slice(1).map((l) => { const c = split(l); return { name: c[idx("name")] ?? "", email: c[idx("email")] ?? "", phone: c[idx("phone")] ?? "", company: c[idx("company")] ?? "" }; });
+    if (idx("name") < 0 && idx("email") < 0) { setNote("The first row must have headings such as Name, Email, Phone and Company."); return; }
+    const r = await importContacts(out.slice(0, 500));
+    setNote(r.error ?? `Added ${r.added} customer${r.added === 1 ? "" : "s"}${r.skipped ? `, skipped ${r.skipped} (missing details, bad email or already here)` : ""}.`);
+    await reload();
+  };
 
   return (
     <div className="h-full overflow-y-auto p-4 md:p-6">
@@ -17,9 +34,12 @@ export function ContactsPage({ canEdit, onOpenTickets }: { canEdit: boolean; onO
             <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
             <input className="input !w-64 !pl-9" placeholder="Search name, email or company" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search customers" />
           </div>
+          <button className="btn-secondary" onClick={exportCsv} disabled={rows.length === 0}><Download className="h-4 w-4" />Export</button>
+          {canEdit && <label className="btn-secondary cursor-pointer"><Upload className="h-4 w-4" />Import<input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} /></label>}
           {canEdit && <button className="btn-primary" onClick={() => setEditing({})}><Plus className="h-4 w-4" />Add customer</button>}
         </div>
         {error && <p className="text-sm text-rose-600">{error}</p>}
+        {note && <p className="mb-2 text-sm text-slate-600 dark:text-slate-300" role="status">{note}</p>}
         {rows.length === 0 && !error ? (
           <div className="panel"><EmptyState icon={<Users className="h-5 w-5" />} title="No customers yet" description="Customers are added when a ticket is created, or you can add one here." /></div>
         ) : (

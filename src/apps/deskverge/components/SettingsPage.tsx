@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Copy, Plus } from "lucide-react";
 import {
-  CHANNEL_LABEL, PRIORITY_LABEL, TONE_CLASS, saveForm, saveGroup, saveRule, saveSla, saveStatuses, useDeskOverview, useForms, useGroups, useRules, useSla,
-  type DeskForm, type DeskGroup, type DeskRule, type DeskStatus, type Priority, type SlaHours, type StatusCategory, type Tone,
+  CHANNEL_LABEL, PRIORITY_LABEL, TONE_CLASS, saveField, saveForm, saveGroup, saveRule, saveSettings, saveSla, saveStatuses, setAgent, setRoundRobin, useAgents, useDeskOverview, useDeskSettings, useFields, useForms, useGroupFlags, useGroups, useRules, useSla,
+  type DeskField, type DeskForm, type DeskGroup, type DeskRule, type DeskStatus, type Priority, type SlaHours, type StatusCategory, type Tone,
 } from "../lib/desk-hooks";
 
-type Tab = "teams" | "statuses" | "rules" | "targets" | "forms";
+type Tab = "teams" | "agents" | "statuses" | "fields" | "rules" | "targets" | "general" | "forms";
 
 export function SettingsPage() {
   const [tab, setTab] = useState<Tab>("teams");
@@ -13,14 +13,17 @@ export function SettingsPage() {
     <div className="h-full overflow-y-auto p-4 md:p-6">
       <div className="mx-auto max-w-3xl">
         <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-slate-100">Settings</h2>
-        <div className="mb-4 flex gap-1 border-b border-slate-200 dark:border-slate-700" role="tablist">
-          {([["teams", "Teams"], ["statuses", "Statuses"], ["rules", "Automation"], ["targets", "Reply targets"], ["forms", "Web forms"]] as [Tab, string][]).map(([k, l]) => (
+        <div className="mb-4 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-700" role="tablist">
+          {([["teams", "Teams"], ["agents", "Agents"], ["statuses", "Statuses"], ["fields", "Fields"], ["rules", "Automation"], ["targets", "Reply targets"], ["general", "Help centre and replies"], ["forms", "Web forms"]] as [Tab, string][]).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === k ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-slate-700"}`}>{l}</button>
           ))}
         </div>
         {tab === "teams" && <Teams />}
+        {tab === "agents" && <Agents />}
         {tab === "statuses" && <Statuses />}
+        {tab === "fields" && <Fields />}
+        {tab === "general" && <General />}
         {tab === "rules" && <Rules />}
         {tab === "targets" && <Targets />}
         {tab === "forms" && <Forms />}
@@ -278,6 +281,121 @@ function Targets() {
       {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
       {msg && <p className="text-sm text-emerald-600">{msg}</p>}
       <button className="btn-primary" onClick={save}>Save targets</button>
+    </div>
+  );
+}
+
+function Agents() {
+  const { agents, error, reload } = useAgents();
+  const { groups } = useGroups();
+  const { flags, reload: reloadFlags } = useGroupFlags();
+  const [err, setErr] = useState<string | null>(null);
+  const set = async (u: string, available: boolean, max: number | null) => { const r = await setAgent(u, available, max); if (r) setErr(r); else { setErr(null); await reload(); } };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-slate-500">Mark people as away to stop new tickets going to them. The open ticket limit is the most tickets someone can hold when tickets are shared out automatically.</p>
+      {(error || err) && <p className="text-sm text-rose-600" role="alert">{error ?? err}</p>}
+      <div className="panel divide-y divide-slate-100 overflow-hidden !p-0 dark:divide-slate-700">
+        {agents.map((a) => (
+          <div key={a.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1"><p className="text-sm font-medium text-slate-900 dark:text-slate-100">{a.name}{a.is_me ? " (you)" : ""}</p><p className="text-xs text-slate-500">{a.open_tickets} open ticket{a.open_tickets === 1 ? "" : "s"}</p></div>
+            <label className="flex items-center gap-1 text-xs text-slate-500">Limit
+              <input className="input !w-20 !py-1" type="number" min={1} max={500} defaultValue={a.max_open} aria-label={`Open ticket limit for ${a.name}`}
+                onBlur={(e) => { const n = Number(e.target.value); if (n !== a.max_open && n >= 1) void set(a.user_id, a.available, n); }} /></label>
+            <button className={`chip ${a.available ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`} onClick={() => void set(a.user_id, !a.available, null)}>{a.available ? "Available" : "Away"}</button>
+          </div>
+        ))}
+      </div>
+      <div>
+        <p className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-200">Share out tickets automatically</p>
+        <p className="mb-2 text-xs text-slate-500">When this is on for a team, a new ticket sent to the team goes to the available member with the fewest open tickets.</p>
+        <div className="panel divide-y divide-slate-100 overflow-hidden !p-0 dark:divide-slate-700">
+          {groups.filter((g) => g.is_active).map((g) => (
+            <label key={g.id} className="flex items-center gap-3 px-4 py-3 text-sm"><input type="checkbox" checked={flags[g.id] === true}
+              onChange={async (e) => { const r = await setRoundRobin(g.id, e.target.checked); if (r) setErr(r); else await reloadFlags(); }} />{g.name}</label>
+          ))}
+          {groups.length === 0 && <p className="px-4 py-3 text-sm text-slate-500">Add a team first.</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const KIND_LABEL: Record<DeskField["kind"], string> = { text: "Text", number: "Number", date: "Date", select: "Choice from a list", checkbox: "Yes or no" };
+
+function Fields() {
+  const { fields, error, reload } = useFields();
+  const [d, setD] = useState<{ id?: string; label: string; kind: DeskField["kind"]; options: string; required: boolean; active: boolean } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const save = async () => {
+    if (!d) return;
+    const r = await saveField({ id: d.id, label: d.label, kind: d.kind, options: d.options.split("\n").map((x) => x.trim()).filter(Boolean), required: d.required, active: d.active });
+    if (r) setErr(r); else { setD(null); setErr(null); await reload(); }
+  };
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-500">Extra details your team records on every ticket, such as an account number or the type of debt. They appear in the ticket sidebar.</p>
+      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {fields.map((f) => (
+        <div key={f.id} className="panel flex items-center gap-3 !p-4">
+          <div className="min-w-0 flex-1"><p className="text-sm font-medium text-slate-900 dark:text-slate-100">{f.label}{!f.is_active && <span className="ml-2 text-xs text-slate-400">Hidden</span>}</p>
+            <p className="text-xs text-slate-500">{KIND_LABEL[f.kind]}{f.kind === "select" ? `: ${f.options.join(", ")}` : ""}</p></div>
+          <button className="btn-secondary !py-1" onClick={() => setD({ id: f.id, label: f.label, kind: f.kind, options: f.options.join("\n"), required: f.required, active: f.is_active })}>Edit</button>
+        </div>
+      ))}
+      <button className="btn-primary" onClick={() => setD({ label: "", kind: "text", options: "", required: false, active: true })}><Plus className="h-4 w-4" />Add field</button>
+      {d && (
+        <div className="panel space-y-3 !p-4">
+          <div><label className="label" htmlFor="f-l">Field name</label><input id="f-l" className="input" maxLength={60} value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} /></div>
+          <div><label className="label" htmlFor="f-k">Type</label>
+            <select id="f-k" className="input" disabled={!!d.id} value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as DeskField["kind"] })}>
+              {(Object.keys(KIND_LABEL) as DeskField["kind"][]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></div>
+          {d.kind === "select" && <div><label className="label" htmlFor="f-o">Options, one per line</label><textarea id="f-o" className="input min-h-[90px]" value={d.options} onChange={(e) => setD({ ...d, options: e.target.value })} /></div>}
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.active} onChange={(e) => setD({ ...d, active: e.target.checked })} />Show on tickets</label>
+          {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
+          <div className="flex gap-2"><button className="btn-primary" onClick={save}>Save field</button><button className="btn-secondary" onClick={() => { setD(null); setErr(null); }}>Cancel</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function General() {
+  const { settings, reload } = useDeskSettings();
+  const [d, setD] = useState<Record<string, string | boolean | number> | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  if (!settings) return null;
+  const cur = { ...settings, ...(d ?? {}) } as typeof settings;
+  const set = (k: string, v: string | boolean | number) => setD({ ...(d ?? {}), [k]: v });
+  const save = async () => {
+    setErr(null); setMsg(null);
+    const r = await saveSettings({ brand_name: cur.brand_name, portal_enabled: cur.portal_enabled, portal_intro: cur.portal_intro, auto_reply_enabled: cur.auto_reply_enabled, auto_reply_text: cur.auto_reply_text,
+      auto_close_days: Number(cur.auto_close_days), csat_enabled: cur.csat_enabled, escalate_overdue: cur.escalate_overdue });
+    if (r) setErr(r); else { setMsg("Settings saved."); setD(null); await reload(); }
+  };
+  const link = cur.portal_enabled && settings.portal_key ? `${window.location.origin}/help-centre/${settings.portal_key}` : null;
+  return (
+    <div className="space-y-4">
+      <div className="panel space-y-3 !p-4">
+        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Help centre</p>
+        <div><label className="label" htmlFor="g-b">Name shown to customers</label><input id="g-b" className="input" maxLength={80} value={cur.brand_name} onChange={(e) => set("brand_name", e.target.value)} /></div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cur.portal_enabled} onChange={(e) => set("portal_enabled", e.target.checked)} />Turn on the public help centre and customer ticket links</label>
+        <div><label className="label" htmlFor="g-i">Welcome line</label><input id="g-i" className="input" maxLength={500} value={cur.portal_intro} onChange={(e) => set("portal_intro", e.target.value)} /></div>
+        {link && <p className="break-all text-xs text-slate-500">Public address: <a className="text-blue-600 hover:underline" href={link} target="_blank" rel="noreferrer">{link}</a></p>}
+      </div>
+      <div className="panel space-y-3 !p-4">
+        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Automatic replies and clean-up</p>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cur.auto_reply_enabled} onChange={(e) => set("auto_reply_enabled", e.target.checked)} />Add an acknowledgement to every new ticket</label>
+        <div><label className="label" htmlFor="g-a">Acknowledgement text</label><textarea id="g-a" className="input min-h-[80px]" maxLength={2000} value={cur.auto_reply_text} onChange={(e) => set("auto_reply_text", e.target.value)} />
+          <p className="mt-1 text-xs text-slate-400">You can use {"{first_name}"}, {"{customer_name}"} and {"{ticket_number}"}.</p></div>
+        <div><label className="label" htmlFor="g-c">Close solved tickets after this many days (0 to keep them solved)</label><input id="g-c" type="number" min={0} max={365} className="input !w-28" value={cur.auto_close_days} onChange={(e) => set("auto_close_days", e.target.value)} /></div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cur.escalate_overdue} onChange={(e) => set("escalate_overdue", e.target.checked)} />Raise the priority one step when a first reply is overdue</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cur.csat_enabled} onChange={(e) => set("csat_enabled", e.target.checked)} />Let customers rate solved tickets</label>
+      </div>
+      {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
+      {msg && <p className="text-sm text-emerald-600">{msg}</p>}
+      <button className="btn-primary" onClick={save}>Save settings</button>
     </div>
   );
 }

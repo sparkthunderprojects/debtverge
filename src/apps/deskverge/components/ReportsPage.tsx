@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Skeleton } from "@/core/ui";
-import { CHANNEL_LABEL, PRIORITY_LABEL, useReport, type Priority } from "../lib/desk-hooks";
+import { CHANNEL_LABEL, PRIORITY_LABEL, useReport, useReportExtra, type Priority } from "../lib/desk-hooks";
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -36,6 +36,7 @@ function Bars({ rows }: { rows: { label: string; value: number }[] }) {
 export function ReportsPage() {
   const [days, setDays] = useState(30);
   const { data, error } = useReport(days);
+  const extra = useReportExtra(days);
   const maxDay = Math.max(1, ...(data?.per_day.map((d) => Math.max(d.created, d.solved)) ?? [1]));
   return (
     <div className="h-full overflow-y-auto p-4 md:p-6">
@@ -84,6 +85,19 @@ export function ReportsPage() {
                 <Bars rows={Object.entries(data.by_channel).map(([k, v]) => ({ label: CHANNEL_LABEL[k] ?? k, value: v }))} /></div>
               <div className="panel !p-4 md:col-span-2"><h3 className="mb-3 text-sm font-semibold">Most used tags</h3>
                 <Bars rows={data.top_tags.map((t) => ({ label: t.tag, value: t.n }))} /></div>
+              {extra && (
+                <>
+                  <div className="panel !p-4"><h3 className="mb-1 text-sm font-semibold">Customer ratings</h3>
+                    <p className="mb-3 text-xs text-slate-500">{extra.csat_count === 0 ? "No ratings in this period." : `${extra.csat_avg} out of 5 from ${extra.csat_count} rating${extra.csat_count === 1 ? "" : "s"}`}</p>
+                    <Bars rows={[5, 4, 3, 2, 1].filter((n) => extra.csat_spread[String(n)]).map((n) => ({ label: `${n} star${n === 1 ? "" : "s"}`, value: extra.csat_spread[String(n)] }))} />
+                    {extra.csat_recent.map((r) => <p key={r.number} className="mt-2 text-xs text-slate-600 dark:text-slate-300">#{r.number} ({r.score}/5): "{r.comment}"</p>)}
+                  </div>
+                  <div className="panel !p-4"><h3 className="mb-3 text-sm font-semibold">Most read help articles</h3>
+                    <Bars rows={extra.top_articles.map((a) => ({ label: `${a.title} (${a.yes} helpful, ${a.no} not)`, value: a.views }))} />
+                    {extra.follow_ups > 0 && <p className="mt-3 text-xs text-slate-500">{extra.follow_ups} ticket{extra.follow_ups === 1 ? " is" : "s are"} snoozed.</p>}
+                  </div>
+                </>
+              )}
             </div>
           </>
         )}

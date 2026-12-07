@@ -21,8 +21,12 @@ export interface TicketDetail {
   ticket: {
     id: string; number: number; subject: string; status_key: string; priority: Priority; channel: string; tags: string[];
     assignee_id: string | null; assignee: string | null; group_id: string | null; first_response_at: string | null; solved_at: string | null; created_at: string; updated_at: string;
+    custom: Record<string, string | number | boolean>; snooze_until: string | null; following: boolean; followers: number; token: string; csat_score: number | null; csat_comment: string | null;
   };
   contact: { id: string; name: string; email: string | null; phone: string | null; company: string | null; other_tickets: number };
+  related: { id: string; number: number; subject: string; status_key: string; created_at: string }[];
+  suggested: { id: string; title: string; slug: string }[];
+  fields: DeskField[]; portal_key: string | null;
   messages: DeskMessage[]; statuses: DeskStatus[]; can_edit: boolean;
 }
 export interface DeskContact { id: string; name: string; email: string | null; phone: string | null; company: string | null; notes: string | null; tickets: number }
@@ -183,7 +187,8 @@ export const PRIORITY_CLASS: Record<Priority, string> = {
 };
 export const CHANNEL_LABEL: Record<string, string> = { manual: "Created by staff", phone: "Phone", email: "Email", web_form: "Web form", chat: "Chat" };
 
-export interface DeskReply { id: string; title: string; body: string; shared: boolean; can_edit: boolean }
+export interface DeskReplyActions { status_key?: string; priority?: Priority; add_tags?: string[] }
+export interface DeskReply { id: string; title: string; body: string; shared: boolean; can_edit: boolean; actions: DeskReplyActions }
 
 export function useDeskReplies() {
   const [replies, setReplies] = useState<DeskReply[]>([]);
@@ -281,4 +286,100 @@ export function useReport(days: number) {
     void supabase.rpc("desk_reports", { p_days: days }).then(({ data: d, error: e }) => { if (e) setError(e.message); else { setError(null); setData(d as DeskReport); } });
   }, [days]);
   return { data, error };
+}
+
+// ---------- phase 2 ----------
+export interface DeskField { key: string; label: string; kind: "text" | "number" | "date" | "select" | "checkbox"; options: string[]; required: boolean }
+export interface DeskFieldRow extends DeskField { id: string; sort_order: number; is_active: boolean }
+export interface DeskSettings {
+  brand_name: string; portal_enabled: boolean; portal_key: string | null; portal_intro: string; auto_reply_enabled: boolean; auto_reply_text: string;
+  auto_close_days: number; csat_enabled: boolean; escalate_overdue: boolean;
+}
+export interface DeskCategory { id: string; name: string; description: string | null; is_active: boolean; sort_order: number; articles: number }
+export interface DeskArticleRow { id: string; title: string; slug: string; category_id: string | null; category: string | null; is_published: boolean; views: number; helpful_yes: number; helpful_no: number; updated_at: string }
+export interface DeskAgent { user_id: string; name: string | null; available: boolean; max_open: number; open_tickets: number; is_me: boolean }
+
+function useRpcList<T>(fn: string, empty: T) {
+  const [data, setData] = useState<T>(empty);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const { data: d, error: e } = await supabase.rpc(fn);
+    if (e) setError(e.message); else { setError(null); setData((d ?? empty) as T); }
+  }, [fn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void load(); }, [load]);
+  return { data, error, reload: load };
+}
+
+export function useDeskSettings() {
+  const { data, error, reload } = useRpcList<DeskSettings | null>("desk_settings_get", null);
+  return { settings: data, error, reload };
+}
+export async function saveSettings(patch: Partial<DeskSettings>): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_settings_save", { p_patch: patch });
+  return msg(error);
+}
+export function useFields() {
+  const { data, error, reload } = useRpcList<DeskFieldRow[]>("desk_fields_list", []);
+  return { fields: data, error, reload };
+}
+export async function saveField(f: { id?: string | null; label: string; kind: DeskField["kind"]; options: string[]; required: boolean; active: boolean; sort?: number }): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_field_save", { p_id: f.id ?? null, p_label: f.label, p_kind: f.kind, p_options: f.options, p_required: f.required, p_active: f.active, p_sort: f.sort ?? 0 });
+  return msg(error);
+}
+export function useCategories() {
+  const { data, error, reload } = useRpcList<DeskCategory[]>("desk_cat_list", []);
+  return { categories: data, error, reload };
+}
+export async function saveCategory(c: { id?: string | null; name: string; description: string; active: boolean }): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_cat_save", { p_id: c.id ?? null, p_name: c.name, p_description: c.description, p_active: c.active, p_sort: 0 });
+  return msg(error);
+}
+export function useArticles() {
+  const { data, error, reload } = useRpcList<DeskArticleRow[]>("desk_article_list", []);
+  return { articles: data, error, reload };
+}
+export async function getArticle(id: string): Promise<{ id: string; title: string; slug: string; body: string; category_id: string | null; is_published: boolean } | null> {
+  const { data } = await supabase.rpc("desk_article_get", { p_id: id });
+  return (data as never) ?? null;
+}
+export async function saveArticle(a: { id?: string | null; title: string; body: string; category: string | null; published: boolean; active?: boolean }): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_article_save", { p_id: a.id ?? null, p_title: a.title, p_body: a.body, p_category: a.category, p_published: a.published, p_active: a.active ?? true });
+  return msg(error);
+}
+export function useAgents() {
+  const { data, error, reload } = useRpcList<DeskAgent[]>("desk_agents_list", []);
+  return { agents: data, error, reload };
+}
+export async function setAgent(user: string, available: boolean, maxOpen: number | null): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_agent_set", { p_user: user, p_available: available, p_max_open: maxOpen });
+  return msg(error);
+}
+export function useGroupFlags() {
+  const { data, reload } = useRpcList<Record<string, boolean>>("desk_group_flags", {});
+  return { flags: data, reload };
+}
+export async function setRoundRobin(group: string, on: boolean): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_group_round_robin", { p_group: group, p_on: on });
+  return msg(error);
+}
+export async function followTicket(id: string, on: boolean): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_ticket_follow", { p_ticket: id, p_on: on });
+  return msg(error);
+}
+export async function setReplyActions(id: string, actions: DeskReplyActions): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_reply_actions", { p_id: id, p_actions: actions });
+  return msg(error);
+}
+export async function importContacts(rows: { name: string; email: string; phone: string; company: string }[]): Promise<{ added?: number; skipped?: number; error?: string }> {
+  const { data, error } = await supabase.rpc("desk_contact_import", { p_rows: rows });
+  return error ? { error: error.message } : (data as { added: number; skipped: number });
+}
+export interface DeskReportExtra {
+  csat_count: number; csat_avg: number | null; csat_spread: Record<string, number>; csat_recent: { number: number; score: number; comment: string; at: string }[];
+  top_articles: { title: string; views: number; yes: number; no: number }[]; follow_ups: number;
+}
+export function useReportExtra(days: number) {
+  const [data, setData] = useState<DeskReportExtra | null>(null);
+  useEffect(() => { setData(null); void supabase.rpc("desk_reports_extra", { p_days: days }).then(({ data: d }) => { if (d) setData(d as DeskReportExtra); }); }, [days]);
+  return data;
 }

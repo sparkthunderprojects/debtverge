@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Inbox, Search, Plus, ChevronLeft, ChevronRight, Lock, Send, Download, Bookmark, GitMerge, AlertCircle } from "lucide-react";
+import { Inbox, Search, Plus, ChevronLeft, ChevronRight, Lock, Send, Download, Bookmark, GitMerge, AlertCircle, Eye, EyeOff, Link2, BookOpen, Star } from "lucide-react";
 import { EmptyState, Skeleton } from "@/core/ui";
 import { supabase } from "@/core/supabase";
 import { relativeTime, formatDateTime, downloadCSV } from "@/core/format";
 import {
-  CHANNEL_LABEL, PRIORITY_CLASS, PRIORITY_LABEL, TONE_CLASS, bulkUpdate, fillReply, mergeTickets, replyToTicket, saveView, updateTicket,
+  CHANNEL_LABEL, PRIORITY_CLASS, PRIORITY_LABEL, TONE_CLASS, bulkUpdate, fillReply, followTicket, mergeTickets, replyToTicket, saveView, updateTicket,
   useDeskReplies, useGroups, useSlaDue, useTicket, useTickets,
-  type DeskOverview, type DeskStatus, type Priority, type TicketFilter, type TicketRow,
+  type DeskField, type DeskOverview, type DeskReplyActions, type DeskStatus, type Priority, type TicketFilter, type TicketRow,
 } from "../lib/desk-hooks";
 
 export function StatusPill({ status }: { status: DeskStatus | undefined; fallback?: string }) {
@@ -173,6 +173,8 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [tagText, setTagText] = useState("");
+  const [macro, setMacro] = useState<DeskReplyActions | null>(null);
+  const [copied, setCopied] = useState(false);
   useEffect(() => { if (data) setTagText(data.ticket.tags.join(", ")); }, [data?.ticket.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <p className="m-4 text-sm text-rose-600">{error}</p>;
@@ -189,10 +191,17 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
   const send = async () => {
     if (!body.trim()) return;
     setBusy(true); setErr(null);
-    const e = await replyToTicket(id, body, mode, nextStatus || null);
+    const e = await replyToTicket(id, body, mode, nextStatus || (macro?.status_key && macro.status_key !== ticket.status_key ? macro.status_key : null));
+    if (e) { setBusy(false); setErr(e); return; }
+    if (macro && (macro.priority || macro.add_tags?.length)) {
+      const patch: Record<string, unknown> = {};
+      if (macro.priority) patch.priority = macro.priority;
+      if (macro.add_tags?.length) patch.tags = Array.from(new Set([...ticket.tags, ...macro.add_tags])).slice(0, 10);
+      const e2 = await updateTicket(id, patch);
+      if (e2) setErr(e2);
+    }
     setBusy(false);
-    if (e) { setErr(e); return; }
-    setBody(""); setNextStatus(""); await reload(); onChanged();
+    setBody(""); setNextStatus(""); setMacro(null); await reload(); onChanged();
   };
   const insertReply = (rid: string) => {
     const r = replies.find((x) => x.id === rid);
@@ -200,6 +209,26 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
     const first = contact.name.trim().split(/\s+/)[0] ?? "";
     const text = fillReply(r.body, { customer_name: contact.name, first_name: first, agent_name: agentName, ticket_number: String(ticket.number) });
     setBody((b) => (b ? b + "\n\n" : "") + text);
+    setMacro(r.actions && Object.keys(r.actions).length ? r.actions : null);
+  };
+  const portalBase = typeof window !== "undefined" ? window.location.origin : "";
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(`${portalBase}/ticket/${ticket.token}`); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { setErr("Could not copy. Select the link and copy it."); }
+  };
+  const snooze = async (v: string) => {
+    if (!v) return;
+    if (v === "clear") { await change({ snooze_until: null }); return; }
+    const d = new Date();
+    if (v === "1h") d.setHours(d.getHours() + 1);
+    else if (v === "3h") d.setHours(d.getHours() + 3);
+    else if (v === "tomorrow") { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); }
+    else if (v === "3d") { d.setDate(d.getDate() + 3); d.setHours(9, 0, 0, 0); }
+    else if (v === "1w") { d.setDate(d.getDate() + 7); d.setHours(9, 0, 0, 0); }
+    await change({ snooze_until: d.toISOString() });
+  };
+  const insertArticle = (a: { title: string; slug: string }) => {
+    if (!data?.portal_key) { setErr("Turn on the help centre in Settings to share article links."); return; }
+    setBody((b) => (b ? b + "\n\n" : "") + `${a.title}: ${portalBase}/help-centre/${data.portal_key}/a/${a.slug}`);
   };
   const doMerge = async () => {
     const n = mergeNo.replace("#", "").trim();
@@ -251,6 +280,7 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
                 </select>
               )}
             </div>
+            {macro && <p className="mb-1 text-xs text-blue-700 dark:text-blue-300">This reply will also {[macro.status_key && `set status to ${macro.status_key}`, macro.priority && `set priority to ${macro.priority}`, macro.add_tags?.length && `add tags ${macro.add_tags.join(", ")}`].filter(Boolean).join(", ")}. <button className="underline" onClick={() => setMacro(null)}>Don't</button></p>}
             <textarea className="input min-h-[96px]" value={body} onChange={(e) => setBody(e.target.value)} placeholder={mode === "reply" ? "Write your reply" : "Write a note only your team can see"} aria-label="Message" />
             {err && <p className="mt-1 text-sm text-rose-600">{err}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -298,6 +328,56 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
           <input className="input" disabled={!can_edit} value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="billing, vip"
             onBlur={() => { const tags = tagText.split(",").map((x) => x.trim()).filter(Boolean); if (tags.join(",") !== ticket.tags.join(",")) void change({ tags }); }} />
         </Field>
+        {data.fields.length > 0 && (
+          <div className="space-y-2">
+            <p className="label">Details</p>
+            {data.fields.map((f) => <CustomInput key={f.key + ticket.updated_at} f={f} value={ticket.custom[f.key]} disabled={!can_edit} onSave={(v) => change({ custom: { [f.key]: v } })} />)}
+          </div>
+        )}
+        {can_edit && (
+          <Field label={ticket.snooze_until ? `Snoozed until ${formatDateTime(ticket.snooze_until)}` : "Snooze"}>
+            <select className="input" value="" onChange={(e) => void snooze(e.target.value)} aria-label="Snooze this ticket">
+              <option value="">{ticket.snooze_until ? "Change snooze" : "Come back to this later"}</option>
+              <option value="1h">In 1 hour</option><option value="3h">In 3 hours</option><option value="tomorrow">Tomorrow at 9am</option>
+              <option value="3d">In 3 days</option><option value="1w">In a week</option>
+              {ticket.snooze_until && <option value="clear">Remove snooze</option>}
+            </select>
+          </Field>
+        )}
+        <button className="btn-secondary !py-1" onClick={async () => { const e = await followTicket(id, !ticket.following); if (e) setErr(e); else await reload(); }}>
+          {ticket.following ? <><EyeOff className="h-4 w-4" />Stop following</> : <><Eye className="h-4 w-4" />Follow this ticket</>}
+          {ticket.followers > 0 && <span className="text-xs text-slate-400">({ticket.followers})</span>}
+        </button>
+        {data.portal_key && (
+          <div>
+            <p className="label">Customer link</p>
+            <p className="mb-1 text-xs text-slate-500">The customer can see this conversation, reply and rate your help here.</p>
+            <button className="btn-secondary !py-1" onClick={copyLink}><Link2 className="h-4 w-4" />{copied ? "Copied" : "Copy customer link"}</button>
+          </div>
+        )}
+        {ticket.csat_score && (
+          <div>
+            <p className="label">Customer rating</p>
+            <p className="flex items-center gap-0.5 text-amber-500" aria-label={`${ticket.csat_score} out of 5`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`h-4 w-4 ${n <= (ticket.csat_score ?? 0) ? "fill-current" : "text-slate-300"}`} />)}</p>
+            {ticket.csat_comment && <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">"{ticket.csat_comment}"</p>}
+          </div>
+        )}
+        {data.suggested.length > 0 && can_edit && (
+          <div>
+            <p className="label">Help articles that may fit</p>
+            <ul className="space-y-1">
+              {data.suggested.map((a) => <li key={a.id}><button className="flex items-start gap-1 text-left text-xs text-blue-600 hover:underline" onClick={() => insertArticle(a)}><BookOpen className="mt-0.5 h-3 w-3 shrink-0" />{a.title}</button></li>)}
+            </ul>
+          </div>
+        )}
+        {data.related.length > 0 && (
+          <div>
+            <p className="label">This customer's other tickets</p>
+            <ul className="space-y-1 text-xs">
+              {data.related.map((r) => <li key={r.id} className="text-slate-600 dark:text-slate-300">#{r.number} {r.subject} <span className="text-slate-400">· {statuses.find((x) => x.key === r.status_key)?.label ?? r.status_key}</span></li>)}
+            </ul>
+          </div>
+        )}
         {can_edit && (
           <div>
             {merging ? (
@@ -326,4 +406,20 @@ async function findTicketByNumber(n: string): Promise<string | null> {
   const { data } = await supabase.rpc("desk_ticket_list", { p_filter: { q: `#${n}` }, p_limit: 5, p_offset: 0 });
   const rows = ((data as { rows?: { id: string; number: number }[] } | null)?.rows ?? []);
   return rows.find((r) => String(r.number) === n)?.id ?? null;
+}
+
+function CustomInput({ f, value, disabled, onSave }: { f: DeskField; value: string | number | boolean | undefined; disabled: boolean; onSave: (v: string | number | boolean | null) => void }) {
+  const id = `cf-${f.key}`;
+  if (f.kind === "checkbox") {
+    return <label className="flex items-center gap-2 text-sm" htmlFor={id}><input id={id} type="checkbox" disabled={disabled} checked={value === true} onChange={(e) => onSave(e.target.checked)} />{f.label}</label>;
+  }
+  if (f.kind === "select") {
+    return <Field label={f.label}><select id={id} className="input" disabled={disabled} value={String(value ?? "")} onChange={(e) => onSave(e.target.value || null)}><option value="">Not set</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}</select></Field>;
+  }
+  return (
+    <Field label={f.label}>
+      <input id={id} className="input" disabled={disabled} type={f.kind === "number" ? "number" : f.kind === "date" ? "date" : "text"} maxLength={500} defaultValue={value === undefined ? "" : String(value)}
+        onBlur={(e) => { const v = e.target.value; if (v === String(value ?? "")) return; onSave(v === "" ? null : f.kind === "number" ? Number(v) : v); }} />
+    </Field>
+  );
 }

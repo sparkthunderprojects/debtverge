@@ -1,17 +1,18 @@
 import { useState } from "react";
-import { BarChart3, CheckCircle2, Clock, Inbox, LogOut, MessageSquareText, Settings, UserCircle, Users } from "lucide-react";
+import { BarChart3, BookOpen, CheckCircle2, Clock, Inbox, LogOut, MessageSquareText, Settings, UserCircle, Users } from "lucide-react";
 import { AppSwitcher } from "@/core/AppSwitcher";
 import { Spinner } from "@/core/ui";
 import { useAuth } from "@/core/auth";
-import { useDeskOverview, useViews, type DeskContact, type TicketFilter } from "./lib/desk-hooks";
+import { setAgent, useAgents, useDeskOverview, useViews, type DeskContact, type TicketFilter } from "./lib/desk-hooks";
 import { TicketsPage } from "./components/TicketsPage";
 import { ContactsPage } from "./components/ContactsPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { ReportsPage } from "./components/ReportsPage";
 import { RepliesPage } from "./components/RepliesPage";
+import { HelpCentrePage } from "./components/HelpCentrePage";
 import { NewTicketModal } from "./components/NewTicketModal";
 
-type Nav = { page: "tickets"; id: string; title: string; filter: TicketFilter } | { page: "contacts" } | { page: "reports" } | { page: "replies" } | { page: "settings" };
+type Nav = { page: "tickets"; id: string; title: string; filter: TicketFilter } | { page: "contacts" } | { page: "reports" } | { page: "replies" } | { page: "help" } | { page: "settings" };
 
 /** The signed-in DeskVerge app. The shell mounts it after sign-in and the MFA check. */
 export default function DeskVergeRoot() {
@@ -42,8 +43,9 @@ export default function DeskVergeRoot() {
     <div className="flex h-screen w-screen flex-col bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-slate-200 px-3 dark:border-slate-700">
         <AppSwitcher currentAppId="deskverge" />
-        <span className="text-sm font-semibold">DeskVerge</span>
-        <button className="btn-ghost ml-auto !py-1" onClick={() => void signOut()}><LogOut className="h-4 w-4" />Sign out</button>
+        <span className="mr-auto text-sm font-semibold">DeskVerge</span>
+        <Availability />
+        <button className="btn-ghost !py-1" onClick={() => void signOut()}><LogOut className="h-4 w-4" />Sign out</button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <nav aria-label="DeskVerge" className="shrink-0 space-y-0.5 overflow-x-auto border-b border-slate-200 p-2 dark:border-slate-700 md:w-56 md:overflow-y-auto md:border-b-0 md:border-r">
@@ -69,6 +71,7 @@ export default function DeskVergeRoot() {
             <button className={btn(current === "contacts")} onClick={() => setNav({ page: "contacts" })}><Users className="h-4 w-4" />Customers</button>
             <button className={btn(current === "reports")} onClick={() => setNav({ page: "reports" })}><BarChart3 className="h-4 w-4" />Reports</button>
             <button className={btn(current === "replies")} onClick={() => setNav({ page: "replies" })}><MessageSquareText className="h-4 w-4" />Saved replies</button>
+            <button className={btn(current === "help")} onClick={() => setNav({ page: "help" })}><BookOpen className="h-4 w-4" />Help centre</button>
             {overview.can_manage && <button className={btn(current === "settings")} onClick={() => setNav({ page: "settings" })}><Settings className="h-4 w-4" />Settings</button>}
           </div>
         </nav>
@@ -77,10 +80,23 @@ export default function DeskVergeRoot() {
           {nav.page === "contacts" && <ContactsPage canEdit={overview.can_edit} onOpenTickets={goContact} />}
           {nav.page === "reports" && <ReportsPage />}
           {nav.page === "replies" && <RepliesPage canEdit={overview.can_edit} canManage={overview.can_manage} />}
+          {nav.page === "help" && <HelpCentrePage canEdit={overview.can_edit} canManage={overview.can_manage} />}
           {nav.page === "settings" && overview.can_manage && <SettingsPage />}
         </main>
       </div>
       {showNew && <NewTicketModal onClose={() => setShowNew(false)} onCreated={(id) => { setShowNew(false); bump(); setNav({ page: "tickets", id: "open", title: "Open tickets", filter: { category: "open" } }); void id; }} />}
     </div>
+  );
+}
+
+/** Lets a person mark themselves available or away, so automatic assignment skips them while they are out. */
+function Availability() {
+  const { agents, reload } = useAgents();
+  const me = agents.find((a) => a.is_me);
+  if (!me) return null;
+  return (
+    <button className={`chip ${me.available ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`} aria-pressed={me.available}
+      title="While you are away, new tickets are not shared out to you automatically"
+      onClick={async () => { await setAgent(me.user_id, !me.available, null); await reload(); }}>{me.available ? "Available" : "Away"}</button>
   );
 }
