@@ -4,8 +4,8 @@ import { EmptyState, Skeleton } from "@/core/ui";
 import { supabase } from "@/core/supabase";
 import { relativeTime, formatDateTime, downloadCSV } from "@/core/format";
 import {
-  CHANNEL_LABEL, PRIORITY_CLASS, PRIORITY_LABEL, TONE_CLASS, bulkUpdate, fillReply, followTicket, mergeTickets, replyToTicket, saveView, updateTicket,
-  useDeskReplies, useGroups, useSlaDue, useTicket, useTickets,
+  CHANNEL_LABEL, PRIORITY_CLASS, PRIORITY_LABEL, TONE_CLASS, bulkUpdate, fillReply, followTicket, mergeTickets, replyToTicket, retryMail, saveView, setTicketCc, updateTicket,
+  useDeskReplies, useGroups, useSlaDue, useTicket, useTicketMail, useTickets,
   type DeskField, type DeskOverview, type DeskReplyActions, type DeskStatus, type Priority, type TicketFilter, type TicketRow,
 } from "../lib/desk-hooks";
 
@@ -175,6 +175,8 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
   const [tagText, setTagText] = useState("");
   const [macro, setMacro] = useState<DeskReplyActions | null>(null);
   const [copied, setCopied] = useState(false);
+  const mail = useTicketMail(id, data?.ticket.updated_at);
+  const [ccText, setCcText] = useState<string | null>(null);
   useEffect(() => { if (data) setTagText(data.ticket.tags.join(", ")); }, [data?.ticket.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <p className="m-4 text-sm text-rose-600">{error}</p>;
@@ -261,7 +263,7 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
                 {m.kind === "note" && <Lock className="mr-1 inline h-3 w-3" />}{m.author_name || "Customer"}{m.kind === "note" ? " · internal note" : ""} · {relativeTime(m.created_at)}
               </p>
               <p className="whitespace-pre-wrap break-words">{m.body}</p>
-              {m.kind === "agent" && <p className="mt-1 text-xs text-blue-100">Saved on the ticket. Not emailed to the customer yet.</p>}
+              {m.kind === "agent" && <DeliveryNote delivery={m.delivery} onRetry={can_edit ? async () => { const e = await retryMail(id); if (e) setErr(e); else await reload(); } : undefined} />}
             </div>
           ))}
         </div>
@@ -348,6 +350,13 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
           {ticket.following ? <><EyeOff className="h-4 w-4" />Stop following</> : <><Eye className="h-4 w-4" />Follow this ticket</>}
           {ticket.followers > 0 && <span className="text-xs text-slate-400">({ticket.followers})</span>}
         </button>
+        {mail?.mail_on && (
+          <Field label="Also copy on emails">
+            <input className="input" placeholder="name@example.com, another@example.com" disabled={!can_edit}
+              value={ccText ?? (mail.cc ?? []).join(", ")} onChange={(e) => setCcText(e.target.value)}
+              onBlur={async () => { if (ccText === null) return; const list = ccText.split(/[,\s;]+/).map((x) => x.trim()).filter(Boolean); const e = await setTicketCc(id, list); if (e) setErr(e); else { setCcText(null); await reload(); } }} />
+          </Field>
+        )}
         {data.portal_key && (
           <div>
             <p className="label">Customer link</p>
@@ -422,4 +431,11 @@ function CustomInput({ f, value, disabled, onSave }: { f: DeskField; value: stri
         onBlur={(e) => { const v = e.target.value; if (v === String(value ?? "")) return; onSave(v === "" ? null : f.kind === "number" ? Number(v) : v); }} />
     </Field>
   );
+}
+
+function DeliveryNote({ delivery, onRetry }: { delivery: string; onRetry?: () => void }) {
+  if (delivery === "sent") return <p className="mt-1 flex items-center gap-1 text-xs text-blue-100"><Send className="h-3 w-3" />Emailed to the customer</p>;
+  if (delivery === "queued") return <p className="mt-1 text-xs text-blue-100">Sending by email…</p>;
+  if (delivery === "failed") return <p className="mt-1 text-xs text-rose-100">The email could not be sent. {onRetry && <button className="underline" onClick={onRetry}>Try again</button>}</p>;
+  return <p className="mt-1 text-xs text-blue-100">Saved on the ticket only (no email address, or email is off).</p>;
 }

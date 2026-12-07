@@ -383,3 +383,37 @@ export function useReportExtra(days: number) {
   useEffect(() => { setData(null); void supabase.rpc("desk_reports_extra", { p_days: days }).then(({ data: d }) => { if (d) setData(d as DeskReportExtra); }); }, [days]);
   return data;
 }
+
+// ---- Email ----
+export interface MailSettings { inbox_slug: string; address: string; mail_enabled: boolean; mail_from_name: string | null; signature: string | null; queued: number; failed: number }
+export function useMailSettings() {
+  const [settings, setSettings] = useState<MailSettings | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await supabase.rpc("desk_mail_settings_get");
+    setSettings((data ?? null) as MailSettings | null);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  return { settings, reload: load };
+}
+export async function saveMailSettings(patch: Record<string, string | boolean | null>): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_mail_settings_save", { p_patch: patch });
+  return msg(error);
+}
+export interface TicketMailInfo { cc: string[]; failed: number; mail_on: boolean }
+export function useTicketMail(ticketId: string, nonce: unknown) {
+  const [info, setInfo] = useState<TicketMailInfo | null>(null);
+  useEffect(() => {
+    let live = true;
+    void (async () => { const { data } = await supabase.rpc("desk_ticket_mailinfo", { p_ticket: ticketId }); if (live) setInfo((data ?? null) as TicketMailInfo | null); })();
+    return () => { live = false; };
+  }, [ticketId, nonce]);
+  return info;
+}
+export async function setTicketCc(id: string, cc: string[]): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_ticket_cc", { p_ticket: id, p_cc: cc });
+  return msg(error);
+}
+export async function retryMail(id: string): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_mail_retry", { p_ticket: id });
+  return msg(error);
+}

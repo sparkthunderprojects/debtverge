@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Copy, Plus } from "lucide-react";
 import {
-  CHANNEL_LABEL, PRIORITY_LABEL, TONE_CLASS, saveField, saveForm, saveGroup, saveRule, saveSettings, saveSla, saveStatuses, setAgent, setRoundRobin, useAgents, useDeskOverview, useDeskSettings, useFields, useForms, useGroupFlags, useGroups, useRules, useSla,
+  CHANNEL_LABEL, PRIORITY_LABEL, TONE_CLASS, saveField, saveForm, saveGroup, saveMailSettings, saveRule, saveSettings, saveSla, saveStatuses, setAgent, setRoundRobin, useAgents, useDeskOverview, useDeskSettings, useFields, useForms, useGroupFlags, useGroups, useMailSettings, useRules, useSla,
   type DeskField, type DeskForm, type DeskGroup, type DeskRule, type DeskStatus, type Priority, type SlaHours, type StatusCategory, type Tone,
 } from "../lib/desk-hooks";
 
-type Tab = "teams" | "agents" | "statuses" | "fields" | "rules" | "targets" | "general" | "forms";
+type Tab = "teams" | "agents" | "statuses" | "fields" | "rules" | "targets" | "general" | "forms" | "email";
 
 export function SettingsPage() {
   const [tab, setTab] = useState<Tab>("teams");
@@ -14,7 +14,7 @@ export function SettingsPage() {
       <div className="mx-auto max-w-3xl">
         <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-slate-100">Settings</h2>
         <div className="mb-4 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-700" role="tablist">
-          {([["teams", "Teams"], ["agents", "Agents"], ["statuses", "Statuses"], ["fields", "Fields"], ["rules", "Automation"], ["targets", "Reply targets"], ["general", "Help centre and replies"], ["forms", "Web forms"]] as [Tab, string][]).map(([k, l]) => (
+          {([["teams", "Teams"], ["agents", "Agents"], ["statuses", "Statuses"], ["fields", "Fields"], ["rules", "Automation"], ["targets", "Reply targets"], ["general", "Help centre and replies"], ["forms", "Web forms"], ["email", "Email"]] as [Tab, string][]).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === k ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-slate-700"}`}>{l}</button>
           ))}
@@ -27,6 +27,7 @@ export function SettingsPage() {
         {tab === "rules" && <Rules />}
         {tab === "targets" && <Targets />}
         {tab === "forms" && <Forms />}
+        {tab === "email" && <EmailTab />}
       </div>
     </div>
   );
@@ -396,6 +397,57 @@ function General() {
       {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
       {msg && <p className="text-sm text-emerald-600">{msg}</p>}
       <button className="btn-primary" onClick={save}>Save settings</button>
+    </div>
+  );
+}
+
+function EmailTab() {
+  const { settings, reload } = useMailSettings();
+  const [slug, setSlug] = useState<string | null>(null);
+  const [fromName, setFromName] = useState<string | null>(null);
+  const [sig, setSig] = useState<string | null>(null);
+  const [msgText, setMsgText] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  if (!settings) return <p className="text-sm text-slate-500">Loading…</p>;
+  const save = async (patch: Record<string, string | boolean | null>) => {
+    const r = await saveMailSettings(patch);
+    setMsgText(r ?? "Saved");
+    if (!r) { setSlug(null); setFromName(null); setSig(null); await reload(); }
+  };
+  const curSlug = slug ?? settings.inbox_slug;
+  const domain = settings.address.includes("@") ? settings.address.split("@")[1] : "desk.debtverge.com";
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-slate-500">Customers who email your inbox address get a ticket, and your replies go back to them by email. Replies to those emails land on the same ticket.</p>
+      <div className="panel space-y-3 !p-4">
+        <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Your inbox address</p>
+        <div className="flex items-center gap-2">
+          <input className="input flex-1" value={curSlug} onChange={(e) => setSlug(e.target.value.toLowerCase())} aria-label="Inbox name" />
+          <span className="text-sm text-slate-500">@{domain}</span>
+          <button className="btn-secondary !py-1" onClick={() => { void navigator.clipboard.writeText(settings.address); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><Copy className="h-4 w-4" />{copied ? "Copied" : "Copy"}</button>
+        </div>
+        <p className="text-xs text-slate-500">3 to 31 letters, numbers or dashes. Current address: {settings.address}</p>
+        {slug !== null && slug !== settings.inbox_slug && <button className="btn-primary" onClick={() => void save({ inbox_slug: slug })}>Save address</button>}
+      </div>
+      <div className="panel space-y-3 !p-4">
+        <label className="flex items-center gap-2 text-sm text-slate-900 dark:text-slate-100">
+          <input type="checkbox" checked={settings.mail_enabled} onChange={(e) => void save({ mail_enabled: e.target.checked })} />
+          Email my replies to customers
+        </label>
+        <div>
+          <label className="mb-1 block text-xs text-slate-500">Sender name</label>
+          <input className="input w-full" placeholder="Your firm name" value={fromName ?? settings.mail_from_name ?? ""} onChange={(e) => setFromName(e.target.value)} />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-slate-500">Signature added to every reply</label>
+          <textarea className="input w-full" rows={3} value={sig ?? settings.signature ?? ""} onChange={(e) => setSig(e.target.value)} />
+        </div>
+        {(fromName !== null || sig !== null) && (
+          <button className="btn-primary" onClick={() => void save({ mail_from_name: fromName ?? settings.mail_from_name ?? "", signature: sig ?? settings.signature ?? "" })}>Save</button>
+        )}
+      </div>
+      <p className="text-xs text-slate-500">Waiting to send: {settings.queued}. Failed: {settings.failed}.</p>
+      {msgText && <p className="text-sm text-slate-600" role="status">{msgText}</p>}
     </div>
   );
 }
