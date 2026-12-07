@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import {
   Inbox, Search, Plus, UserCheck, AlertCircle, Archive,
-  ShieldAlert, ChevronDown, Users, X, Mail, Phone, MessageSquare,
+  ShieldAlert, ChevronDown, Users, Zap, X, Mail, Phone, MessageSquare,
 } from "lucide-react";
 import { CHANNEL_META } from "@/apps/debtverge/components/comms/CommsFeed";
 import { relativeTime } from "@/core/format";
 import { TONE_CLASS, type ThreadLabel, type ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
 import { useSavedViews, viewMatches, type SavedView } from "@/apps/debtverge/lib/view-hooks";
+import { TriggersPanel } from "@/apps/debtverge/components/comms/TriggersPanel";
 import { RoutingPanel } from "@/apps/debtverge/components/comms/RoutingPanel";
 import { SavedViewsList, ViewEditor } from "@/apps/debtverge/components/comms/SavedViews";
 import type { QueueItem, FilterTab, DepartmentFilter } from "@/apps/debtverge/components/comms/comms-shared";
@@ -46,6 +47,7 @@ export function ThreadQueueSidebar({
 }: ThreadQueueSidebarProps) {
   const savedViews = useSavedViews();
   const [routingOpen, setRoutingOpen] = useState(false);
+  const [triggersOpen, setTriggersOpen] = useState(false);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SavedView | "new" | null>(null);
   const activeView = savedViews.views.find((v) => v.id === activeViewId) ?? null;
@@ -202,7 +204,11 @@ export function ThreadQueueSidebar({
         <button onClick={() => setRoutingOpen(true)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
           <Users className="h-3.5 w-3.5 text-slate-400" />Routing and availability
         </button>
+        <button onClick={() => setTriggersOpen(true)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <Zap className="h-3.5 w-3.5 text-slate-400" />Automation triggers
+        </button>
       </div>
+      {triggersOpen && <TriggersPanel onClose={() => setTriggersOpen(false)} onChanged={() => onRoutingChanged?.()} />}
       {routingOpen && <RoutingPanel onClose={() => setRoutingOpen(false)} onChanged={() => onRoutingChanged?.()} />}
 
       {/* ---- Saved views ---- */}
