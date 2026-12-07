@@ -230,6 +230,7 @@ export function TeamCommsWorkspace({
           statuses={threadLabels.statuses}
           statusByKey={threadLabels.statusByKey}
           allTags={threadLabels.allTags}
+          canShareViews={threadLabels.canEditStatuses}
         />
       </div>
 

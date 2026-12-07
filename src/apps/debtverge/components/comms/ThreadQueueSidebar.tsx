@@ -6,6 +6,8 @@ import {
 import { CHANNEL_META } from "@/apps/debtverge/components/comms/CommsFeed";
 import { relativeTime } from "@/core/format";
 import { TONE_CLASS, type ThreadLabel, type ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
+import { useSavedViews, viewMatches, type SavedView } from "@/apps/debtverge/lib/view-hooks";
+import { SavedViewsList, ViewEditor } from "@/apps/debtverge/components/comms/SavedViews";
 import type { QueueItem, FilterTab, DepartmentFilter } from "@/apps/debtverge/components/comms/comms-shared";
 import {
   FILTER_TABS, DEPARTMENT_FILTERS, PIPELINE_BADGE,
@@ -32,13 +34,18 @@ interface ThreadQueueSidebarProps {
   statuses: ThreadStatus[];
   statusByKey: Map<string, ThreadStatus>;
   allTags: string[];
+  canShareViews?: boolean;
 }
 
 export function ThreadQueueSidebar({
   queue, loading, activeFilter, search, selectedThreadId, agentId,
   onFilterChange, onSearchChange, onThreadSelect, onNewMessage,
-  labels, statuses, statusByKey, allTags,
+  labels, statuses, statusByKey, allTags, canShareViews = false,
 }: ThreadQueueSidebarProps) {
+  const savedViews = useSavedViews();
+  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<SavedView | "new" | null>(null);
+  const activeView = savedViews.views.find((v) => v.id === activeViewId) ?? null;
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [tagFilter, setTagFilter] = useState<string>("");
   const [activeDept, setActiveDept] = useState<DepartmentFilter | null>(null);
@@ -57,7 +64,10 @@ export function ThreadQueueSidebar({
   // ---- Filter the queue by folder + department + search ----
   const filteredQueue = useMemo(() => {
     let result = queue;
-    switch (activeFilter) {
+    if (activeView) {
+      const now = Date.now();
+      result = result.filter((q) => viewMatches(activeView, q, labels.get(q.threadId), agentId, now));
+    } else switch (activeFilter) {
       case "my_assigned":
         result = result.filter((q) => q.assignedAgentId === agentId && !q.isClosed);
         break;
@@ -92,7 +102,7 @@ export function ThreadQueueSidebar({
       );
     }
     return result;
-  }, [queue, activeFilter, activeDept, search, agentId, statusFilter, tagFilter, labels]);
+  }, [queue, activeFilter, activeDept, search, agentId, statusFilter, tagFilter, labels, activeView]);
 
   const folderIcons: Record<FilterTab, React.ReactNode> = {
     my_assigned: <UserCheck className="h-4 w-4" />,
@@ -184,6 +194,13 @@ export function ThreadQueueSidebar({
           );
         })}
       </div>
+
+      {/* ---- Saved views ---- */}
+      <SavedViewsList views={savedViews.views} queue={queue} labels={labels} agentId={agentId} activeViewId={activeViewId} onSelect={setActiveViewId} onManage={setEditing} />
+      {editing && (
+        <ViewEditor view={editing === "new" ? null : editing} statuses={statuses} allTags={allTags} canShare={canShareViews}
+          onClose={() => setEditing(null)} onSaved={() => { void savedViews.reload(); setActiveViewId(null); }} />
+      )}
 
       {/* ---- Department Filters (collapsible) ---- */}
       <div className="shrink-0 border-t border-slate-200 p-2 dark:border-slate-700">
