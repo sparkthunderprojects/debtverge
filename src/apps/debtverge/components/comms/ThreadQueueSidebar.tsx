@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import {
   Inbox, Search, Plus, UserCheck, AlertCircle, Archive,
-  ShieldAlert, ChevronDown, Users, Zap, X, Mail, Phone, MessageSquare, BarChart3, Sparkles,
+  ShieldAlert, ChevronDown, Users, Zap, X, Mail, Phone, MessageSquare, BarChart3, Sparkles, FileSearch,
 } from "lucide-react";
 import { CHANNEL_META } from "@/apps/debtverge/components/comms/CommsFeed";
 import { relativeTime } from "@/core/format";
 import { TONE_CLASS, type ThreadLabel, type ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
 import { useSavedViews, viewMatches, type SavedView } from "@/apps/debtverge/lib/view-hooks";
 import { TriggersPanel } from "@/apps/debtverge/components/comms/TriggersPanel";
+import { MessageSearchPanel } from "@/apps/debtverge/components/comms/MessageSearchPanel";
 import { AiSettingsPanel } from "@/apps/debtverge/components/comms/AiSettingsPanel";
 import { ReportsPanel } from "@/apps/debtverge/components/comms/ReportsPanel";
 import { RoutingPanel } from "@/apps/debtverge/components/comms/RoutingPanel";
@@ -52,6 +53,7 @@ export function ThreadQueueSidebar({
   const [triggersOpen, setTriggersOpen] = useState(false);
   const [reportsOpen, setReportsOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [msgSearchOpen, setMsgSearchOpen] = useState(false);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SavedView | "new" | null>(null);
   const activeView = savedViews.views.find((v) => v.id === activeViewId) ?? null;
@@ -205,6 +207,9 @@ export function ThreadQueueSidebar({
       </div>
 
       <div className="shrink-0 border-t border-slate-200 px-2 py-1.5 dark:border-slate-700">
+        <button onClick={() => setMsgSearchOpen(true)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <FileSearch className="h-3.5 w-3.5 text-slate-400" />Search messages
+        </button>
         <button onClick={() => setRoutingOpen(true)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
           <Users className="h-3.5 w-3.5 text-slate-400" />Routing and availability
         </button>
@@ -222,6 +227,7 @@ export function ThreadQueueSidebar({
           </button>
         )}
       </div>
+      {msgSearchOpen && <MessageSearchPanel onClose={() => setMsgSearchOpen(false)} onOpen={onThreadSelect} />}
       {aiOpen && <AiSettingsPanel onClose={() => setAiOpen(false)} />}
       {reportsOpen && <ReportsPanel onClose={() => setReportsOpen(false)} />}
       {triggersOpen && <TriggersPanel onClose={() => setTriggersOpen(false)} onChanged={() => onRoutingChanged?.()} />}

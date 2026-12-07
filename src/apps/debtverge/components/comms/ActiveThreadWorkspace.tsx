@@ -11,6 +11,7 @@ import { RouteToGroup } from "@/apps/debtverge/components/comms/RouteToGroup";
 import { assignThreadToAgent, sendMessage } from "@/apps/debtverge/lib/comms-hooks";
 import { queueMessage } from "@/apps/debtverge/lib/outbox-hooks";
 import { ThreadLabelBar } from "@/apps/debtverge/components/comms/ThreadLabelBar";
+import { TranscriptButton } from "@/apps/debtverge/components/comms/TranscriptButton";
 import { AiAssist } from "@/apps/debtverge/components/comms/AiAssist";
 import { FieldsPanel } from "@/apps/debtverge/components/comms/FieldsPanel";
 import { setThreadLabel, type ThreadLabel, type ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
@@ -163,6 +164,8 @@ export function ActiveThreadWorkspace({
                 View Full Master Case Record
               </button>
             )}
+
+            <TranscriptButton caseId={item.caseId} threadId={item.threadId} />
 
             {/* Close thread */}
             <button
@@ -391,11 +394,6 @@ function ThreadComposer({
     setShowActionCards(false);
   }
 
-  function handleAttach() {
-    const name = prompt("Attachment file name:");
-    if (name) setAttachments((prev) => [...prev, name]);
-  }
-
   async function handleSubmit() {
     if (!body.trim() || sending || overLimit) return;
     setSending(true);
@@ -584,17 +582,6 @@ function ThreadComposer({
             onToggle={() => { setShowActionCards(!showActionCards); setShowTemplates(false); }}
             onSelect={applyActionCard}
           />
-
-          {/* Attachments (email only) */}
-          {channel === "email" && (
-            <button
-              onClick={handleAttach}
-              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition-all hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"
-            >
-              <Paperclip className="h-3.5 w-3.5" />
-              {attachments.length > 0 ? `${attachments.length} file${attachments.length !== 1 ? "s" : ""}` : "Attach"}
-            </button>
-          )}
 
           {/* SMS/WhatsApp inline templates */}
           {(channel === "sms" || channel === "whatsapp") && (
