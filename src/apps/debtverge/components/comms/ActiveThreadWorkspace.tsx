@@ -9,6 +9,8 @@ import { CHANNEL_META, FCA_TEMPLATES, type FcaTemplate } from "@/apps/debtverge/
 import { formatDateTime, formatDuration } from "@/core/format";
 import { assignThreadToAgent, sendMessage } from "@/apps/debtverge/lib/comms-hooks";
 import { queueMessage } from "@/apps/debtverge/lib/outbox-hooks";
+import { SavedRepliesButton } from "@/apps/debtverge/components/comms/SavedReplies";
+import { mergeReply, type MergeContext } from "@/apps/debtverge/lib/reply-hooks";
 import { ComplaintFlagBanner } from "@/apps/debtverge/components/debt/ComplaintFlagBanner";
 import type { DebtVergeCommunication, CommsChannel, SendMessagePayload } from "@/core/types";
 import type { QueueItem } from "@/apps/debtverge/components/comms/comms-shared";
@@ -340,10 +342,12 @@ function ThreadComposer({
   const charCount = body.length;
   const overLimit = charLimit > 0 && charCount > charLimit;
 
+  const mergeCtx: MergeContext = { clientName: item.debtorName, agentName, caseNumber: item.caseNumber, totalDebt: item.totalDebt };
+
   function applyTemplate(template: FcaTemplate) {
     setChannel(template.channel);
-    if (template.subject) setSubject(template.subject);
-    setBody(template.body.replace(/{client_name}/g, item.debtorName));
+    if (template.subject) setSubject(mergeReply(template.subject, mergeCtx));
+    setBody(mergeReply(template.body, mergeCtx));
     setShowTemplates(false);
   }
 
@@ -506,6 +510,15 @@ function ThreadComposer({
             FCA Templates
           </button>
 
+          {/* Firm and personal saved replies */}
+          {(channel === "email" || channel === "sms" || channel === "whatsapp") && (
+            <SavedRepliesButton
+              channel={channel}
+              ctx={mergeCtx}
+              onPick={(r) => { if (r.subject) setSubject(r.subject); setBody(r.body); }}
+            />
+          )}
+
           {/* Insert Interactive Action Card */}
           <ActionCardDropdown
             open={showActionCards}
@@ -528,7 +541,7 @@ function ThreadComposer({
           {(channel === "sms" || channel === "whatsapp") && (
             <TemplateDropdown
               channel={channel}
-              onSelect={(tpl) => { setBody(tpl.body.replace(/{client_name}/g, item.debtorName)); }}
+              onSelect={(tpl) => { setBody(mergeReply(tpl.body, mergeCtx)); }}
             />
           )}
         </div>
