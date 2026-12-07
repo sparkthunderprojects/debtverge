@@ -17,6 +17,11 @@ export const APPS: AppDef[] = [
     name: "DebtVerge",
     Root: lazy(() => import("@/apps/debtverge/Root")),
   },
+  {
+    id: "deskverge",
+    name: "DeskVerge",
+    Root: lazy(() => import("@/apps/deskverge/Root")),
+  },
 ];
 
 /** Pages that work without a staff sign-in. `match` returns the route's parameter, or null. */
@@ -32,6 +37,11 @@ const tokenMatch = (re: RegExp) => (path: string) => {
 };
 
 export const PUBLIC_ROUTES: PublicRoute[] = [
+  {
+    id: "deskverge-help",
+    match: tokenMatch(/^\/help\/([a-f0-9]{32})\/?$/),
+    Page: lazy(() => import("@/apps/deskverge/public").then((m) => ({ default: m.HelpFormRoute }))),
+  },
   {
     id: "debtverge-pay",
     match: tokenMatch(/^\/pay\/([A-Za-z0-9]+)\/?$/),
