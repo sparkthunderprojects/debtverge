@@ -9,6 +9,7 @@ import StatusTag from '@/components/ui/StatusTag';
 import SectionHeading from '@/components/ui/SectionHeading';
 import Reveal from '@/components/ui/Reveal';
 import CtaBanner from '@/components/ui/CtaBanner';
+import DeskVergePage from '@/components/products/DeskVergePage';
 
 type Params = { slug: string };
 
@@ -34,6 +35,9 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   const { slug } = await params;
   const product = productBySlug(slug);
   if (!product) notFound();
+  if (product.slug === 'deskverge') {
+    return <DeskVergePage />;
+  }
   const others = products.filter((p) => p.slug !== product.slug);
 
   const jsonLd = {
