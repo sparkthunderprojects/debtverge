@@ -3,100 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DebtVerge: software for debt management firms</title>
-<meta name="description" content="DebtVerge is software for debt management firms: case management, communications, payments, compliance and phone in one platform.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237C93FF'/%3E%3Cstop offset='1' stop-color='%231B3FD1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M7 10h18M7 16h18M7 22h11' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>DebtVerge: software for the whole debt advice journey</title>
+<meta name="description" content="Software for debt advice firms, from first enquiry to final payment.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232347E0'/%3E%3Cpath d='M7 10h18M7 16h18M7 22h11' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<style>
-:root{--ink:#0B1226;--ink-2:#58627A;--blue:#2347E0;--blue-d:#122A91;--lav:#E8EBFF;--line:#DDE2F3;--coral:#FF6B57;--amber:#FFB84A;--teal:#1FBF9B;--vio:#7A5CF0;
---f:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--max:1180px;--gut:clamp(18px,4vw,40px)}
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;color-scheme:light}
-body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.6 var(--f);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{color:var(--blue)}
-:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px}
-.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;z-index:100}.skip:focus{left:8px}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gut)}
-h1,h2,h3{margin:0;text-wrap:balance}
-h1{font-size:clamp(3rem,7vw,6rem);font-weight:800;font-stretch:66%;line-height:.92;letter-spacing:-.005em}
-h2{font-size:clamp(2.2rem,4.6vw,3.8rem);font-weight:800;font-stretch:66%;line-height:.95}
-h3{font-size:1.7rem;font-weight:800;font-stretch:72%;line-height:1.05}
-p{margin:0}
-.top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.82);backdrop-filter:blur(14px) saturate(1.4)}
-.top .wrap{display:flex;align-items:center;gap:18px;height:74px}
-.brand{display:flex;align-items:center;gap:10px;font:800 1.5rem/1 var(--f);font-stretch:72%;color:var(--ink);text-decoration:none}
-.nav{display:flex;gap:4px;margin:0 auto;font-size:.95rem;font-weight:500}
-.nav a{color:var(--ink);text-decoration:none;padding:9px 18px;border-radius:99px}
-.nav a:hover{background:var(--lav);color:var(--blue-d)}
-.login{font-size:.9rem;font-weight:600;color:var(--ink);text-decoration:none;padding:9px 18px;border:1.5px solid var(--line);border-radius:99px}
-.login:hover{border-color:var(--blue)}
-.btn{display:inline-flex;align-items:center;gap:10px;justify-content:center;padding:16px 30px;font:700 .98rem/1 var(--f);text-decoration:none;color:#fff;border-radius:99px;white-space:nowrap;background:linear-gradient(135deg,#4C6BFF,#1B3FD1);box-shadow:0 12px 26px -10px rgba(27,63,209,.7),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,box-shadow .15s}
-.btn:hover{transform:translateY(-2px);color:#fff;box-shadow:0 18px 30px -10px rgba(27,63,209,.8),inset 0 1px 0 rgba(255,255,255,.35)}
-.top .btn{padding:13px 24px}
-/* hero */
-.hero{position:relative;overflow:hidden;background:
- radial-gradient(60% 70% at 85% 30%,#D9DEFF 0,transparent 70%),
- radial-gradient(40% 50% at 8% 90%,#FFE3DC 0,transparent 70%),
- radial-gradient(40% 50% at 55% 0%,#E6F7F1 0,transparent 70%),#F3F5FF}
-.hero .rosebg{position:absolute;right:-8%;top:-30%;width:70vw;max-width:980px;stroke:var(--blue);fill:none;stroke-width:.32;opacity:.22;pointer-events:none}
-.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:center;min-height:640px;padding-top:24px;padding-bottom:24px}
-.crumb{font-size:.82rem;color:var(--ink-2);margin-bottom:30px}
-.copy .lede{margin-top:24px;font-size:1.2rem;color:var(--ink-2);max-width:25em}
-.copy .btn{margin-top:34px}
-.art{position:relative;width:100%;max-width:600px;aspect-ratio:1/.95;justify-self:end}
-.art .l{position:absolute;transition:transform .25s ease-out;will-change:transform}
-.fl{animation:bob 8s ease-in-out infinite}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-.ring{left:12%;top:12%;width:64%}
-.orb{right:6%;top:2%;width:20%}
-.cap{left:2%;bottom:16%;width:26%}
-.glass{width:21%;aspect-ratio:1;border-radius:26%;background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(255,255,255,.55));border:1.5px solid rgba(255,255,255,.9);box-shadow:0 22px 40px -14px rgba(18,42,145,.35),inset 0 1px 0 #fff;backdrop-filter:blur(10px);display:grid;place-items:center}
-.glass svg{width:52%;height:52%;overflow:visible}
-.g1{left:0;top:26%}.g2{left:38%;top:-2%}.g3{right:0;top:44%}.g4{left:30%;bottom:-2%}.g5{right:18%;bottom:8%;width:17%}
-.d2{animation-delay:-2s}.d3{animation-delay:-4s}.d4{animation-delay:-6s}.d5{animation-delay:-1s}
-/* cards */
-.suites{padding:40px 0 100px;position:relative}
-.sec-h{max-width:20em;margin:0 0 40px}
-.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:24px}
-.card{grid-column:span 3;position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:32px;padding:38px;min-height:320px;display:flex;flex-direction:column;text-decoration:none;color:inherit;isolation:isolate;box-shadow:0 30px 50px -36px rgba(11,18,38,.45);transition:transform .25s,box-shadow .25s}
-.card:nth-child(5){grid-column:2 / span 4}
-.card::before{content:"";position:absolute;z-index:-1;right:-30%;bottom:-40%;width:90%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--glow) 0,transparent 68%);opacity:.7;transition:transform .4s}
-.card:hover{transform:translateY(-6px);box-shadow:0 40px 60px -34px rgba(11,18,38,.5)}
-.card:hover::before{transform:scale(1.2)}
-.card h3{margin:auto 0 8px}
-.card p{color:var(--ink-2);max-width:20em}
-.go{position:absolute;right:30px;top:32px;width:46px;height:46px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;color:var(--ink);transition:background .2s,color .2s}
-.card:hover .go{background:var(--ink);color:#fff}
-.go svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.ic3{position:relative;width:76px;height:76px;margin-bottom:30px}
-.ic3::before{content:"";position:absolute;inset:8px -8px -8px 8px;border-radius:24px;background:var(--b);opacity:.35;transform:rotate(6deg)}
-.ic3 i{position:absolute;inset:0;border-radius:24px;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 16px 26px -10px var(--b),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -6px 12px rgba(0,0,0,.12);display:grid;place-items:center}
-.ic3 svg{width:36px;height:36px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
-.c1{--a:#7C93FF;--b:#2347E0;--glow:#DCE3FF}.c2{--a:#FF9A85;--b:#F0483A;--glow:#FFE0D9}.c3{--a:#FFD27A;--b:#F29A1F;--glow:#FFEFCF}.c4{--a:#52E0BC;--b:#0E9F7E;--glow:#D6F6EC}.c5{--a:#A892FF;--b:#6240E0;--glow:#E6DFFF}
-/* contact */
-.contact{padding:0 0 90px}
-.panel{position:relative;overflow:hidden;background:var(--ink);color:#fff;border-radius:40px;padding:clamp(34px,6vw,76px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:center;isolation:isolate}
-.panel::before{content:"";position:absolute;z-index:-1;right:-14%;top:-40%;width:60%;aspect-ratio:1;border-radius:50%;border:clamp(34px,6vw,70px) solid transparent;background:conic-gradient(from 200deg,#7C93FF,#2347E0,#122A91,#7C93FF) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.85}
-.panel::after{content:"";position:absolute;z-index:-1;left:-10%;bottom:-50%;width:46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,107,87,.5),transparent 65%)}
-.panel h2{color:#fff}
-.panel p{margin-top:16px;color:#AEB8D6;max-width:24em}
-.mail{display:block;font:800 clamp(1.5rem,3vw,2.2rem)/1.1 var(--f);font-stretch:72%;color:#fff;text-decoration:none;margin-bottom:22px;word-break:break-word}
-.mail:hover{text-decoration:underline}
-.panel .btn{background:#fff;color:var(--ink);box-shadow:none}
-.panel .btn:hover{color:var(--ink)}
-footer{padding:0 0 34px;font-size:.86rem;color:var(--ink-2)}
-footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between}
-@media (max-width:900px){
- .nav{display:none}.top .btn{margin-left:auto}
- .hero .wrap,.panel{grid-template-columns:minmax(0,1fr)}
- .hero .wrap{min-height:0;padding-bottom:40px}.art{justify-self:center}
- .card,.card:nth-child(5){grid-column:1/-1}
-}
-@media (max-width:520px){.login{display:none}.card{padding:28px 24px;min-height:280px}.go{right:22px;top:24px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -108,11 +21,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
 <radialGradient id="gs" cx=".32" cy=".3" r=".8"><stop offset="0" stop-color="#FFE0D9"/><stop offset=".4" stop-color="#FF7A66"/><stop offset="1" stop-color="#C92B1E"/></radialGradient>
 <linearGradient id="gv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C6B8FF"/><stop offset="1" stop-color="#6240E0"/></linearGradient>
 <filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="26" stdDeviation="22" flood-color="#122A91" flood-opacity=".35"/></filter>
-</defs></svg>
-<a class="skip" href="#main">Skip to content</a>
+</defs></svg><a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="#top" aria-label="DebtVerge home"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="url(#gb)"/><path d="M7 10h18M7 16h18M7 22h11" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>DebtVerge</a>
-<nav class="nav" aria-label="Main"><a href="#platform">Platform</a><a href="#contact">Contact</a></nav>
+<a class="brand" href="index.html" aria-label="DebtVerge home"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="url(#gb)"/><path d="M7 10h18M7 16h18M7 22h11" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>DebtVerge</a>
+<nav class="nav" aria-label="Products"><a href="leadverge.html">LeadVerge</a><a href="qualifyverge.html">QualifyVerge</a><a href="dmpverge.html">DMPVerge</a><a href="draftverge.html">DraftVerge</a><a href="ivaverge.html">IVAVerge</a><a href="dialer.html">Dialer</a></nav>
+<a class="prodlink" href="index.html#platform">Products</a>
 <a class="login" href="https://app.debtverge.com">Log in</a>
 <a class="btn" href="#contact">Book a demo</a>
 </div></header>
@@ -122,8 +35,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
 <div class="wrap">
 <div class="copy">
 <div class="crumb">Home / Platform</div>
-<h1 id="h1">One platform for your whole DMP book</h1>
-<p class="lede">Software for debt management firms. Everything working together.</p>
+<h1 id="h1">Software for the whole debt advice journey</h1>
+<p class="lede">From first enquiry to final payment.</p>
 <a class="btn" href="#contact">Book a demo</a>
 </div>
 <div class="art" id="art" aria-hidden="true">
@@ -138,14 +51,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
 </div></div></section>
 
 <section id="platform" class="suites" aria-labelledby="p-h"><div class="wrap">
-<h2 id="p-h" class="sec-h">Everything a DMP firm runs on</h2>
-<div class="grid">
-<a class="card c1" href="#contact"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg></i></span><h3>Case Management</h3><p>Everything about a client, in one place.</p></a>
-<a class="card c2" href="#contact"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></i></span><h3>Communications</h3><p>Email, SMS and WhatsApp in one conversation.</p></a>
-<a class="card c3" href="#contact"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2c-.6-.8-1.6-1.2-2.6-1.2-1.4 0-2.4.8-2.4 1.9 0 2.6 5 1.2 5 3.9 0 1.1-1.1 1.9-2.6 1.9-1.1 0-2.1-.5-2.7-1.3"/></svg></i></span><h3>Payments</h3><p>Money in, money out, and client money under control.</p></a>
-<a class="card c4" href="#contact"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></i></span><h3>Compliance</h3><p>Complaints, vulnerability and call review, built in.</p></a>
-<a class="card c5" href="#contact"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3l2 5-2 1.5a11 11 0 0 0 5.5 5.5L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg></i></span><h3>Phone</h3><p>Calls that land straight in the client's case.</p></a>
-</div></div></section>
+<h2 id="p-h" class="sec-h">Our products</h2>
+<div class="grid"><a class="card c4" href="leadverge.html"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></i></span><h3>LeadVerge</h3><p>First contact, handled properly.</p></a><a class="card c3" href="qualifyverge.html"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg></i></span><h3>QualifyVerge</h3><p>The full picture, before the advice.</p></a><a class="card c1" href="dmpverge.html"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg></i></span><h3>DMPVerge</h3><p>Your whole DMP book, in one place.</p></a><a class="card c5" href="draftverge.html"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></i></span><h3>DraftVerge</h3><p>From proposal to creditors’ decision.</p></a><a class="card c2" href="ivaverge.html"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></i></span><h3>IVAVerge</h3><p>Run every arrangement.</p></a><a class="card c1" href="dialer.html"><span class="go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ic3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3l2 5-2 1.5a11 11 0 0 0 5.5 5.5L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg></i></span><h3>Dialer</h3><p>Call from the case.</p></a></div></div></section>
 
 <section id="contact" class="contact" aria-labelledby="c-h"><div class="wrap"><div class="panel">
 <div><h2 id="c-h">See it for yourself</h2><p>Book a walkthrough for your firm.</p></div>
@@ -153,15 +60,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
 </div></div></section>
 </main>
 <footer><div class="wrap"><span>© 2026 DebtVerge</span><a href="https://app.debtverge.com">Log in</a></div></footer>
-<script>
-(function(){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  var art=document.getElementById("art"),els=art.querySelectorAll("[data-d]"),raf=0,mx=0,my=0;
-  document.querySelector(".hero").addEventListener("pointermove",function(e){
-    var r=art.getBoundingClientRect();mx=(e.clientX-(r.left+r.width/2))/r.width;my=(e.clientY-(r.top+r.height/2))/r.height;
-    if(!raf)raf=requestAnimationFrame(function(){raf=0;els.forEach(function(el){var d=+el.dataset.d;el.style.translate=(-mx*d)+"px "+(-my*d)+"px"})});
-  });
-})();
-</script>
+<script src="site.js"></script>
 </body>
 </html>
