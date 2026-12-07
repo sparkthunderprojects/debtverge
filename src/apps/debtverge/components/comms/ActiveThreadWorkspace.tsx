@@ -11,6 +11,7 @@ import { RouteToGroup } from "@/apps/debtverge/components/comms/RouteToGroup";
 import { assignThreadToAgent, sendMessage } from "@/apps/debtverge/lib/comms-hooks";
 import { queueMessage } from "@/apps/debtverge/lib/outbox-hooks";
 import { ThreadLabelBar } from "@/apps/debtverge/components/comms/ThreadLabelBar";
+import { AiAssist } from "@/apps/debtverge/components/comms/AiAssist";
 import { FieldsPanel } from "@/apps/debtverge/components/comms/FieldsPanel";
 import { setThreadLabel, type ThreadLabel, type ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
 import { SavedRepliesButton } from "@/apps/debtverge/components/comms/SavedReplies";
@@ -571,6 +572,10 @@ function ThreadComposer({
               onPick={(r) => { if (r.subject) setSubject(r.subject); setBody(r.body); }}
               openSignal={repliesSignal}
             />
+          )}
+
+          {!isNote && (
+            <AiAssist caseId={item.caseId} threadId={item.threadId} channel={channel} body={body} onBody={setBody} mergeReply={(t) => mergeReply(t, mergeCtx)} />
           )}
 
           {/* Insert Interactive Action Card */}
