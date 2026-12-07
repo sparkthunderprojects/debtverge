@@ -11,7 +11,8 @@ import { RouteToGroup } from "@/apps/debtverge/components/comms/RouteToGroup";
 import { assignThreadToAgent, sendMessage } from "@/apps/debtverge/lib/comms-hooks";
 import { queueMessage } from "@/apps/debtverge/lib/outbox-hooks";
 import { ThreadLabelBar } from "@/apps/debtverge/components/comms/ThreadLabelBar";
-import type { ThreadLabel, ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
+import { FieldsPanel } from "@/apps/debtverge/components/comms/FieldsPanel";
+import { setThreadLabel, type ThreadLabel, type ThreadStatus } from "@/apps/debtverge/lib/thread-label-hooks";
 import { SavedRepliesButton } from "@/apps/debtverge/components/comms/SavedReplies";
 import { mergeReply, type MergeContext } from "@/apps/debtverge/lib/reply-hooks";
 import { ComplaintFlagBanner } from "@/apps/debtverge/components/debt/ComplaintFlagBanner";
@@ -183,6 +184,7 @@ export function ActiveThreadWorkspace({
         {statuses && onLabelsChanged && (
           <ThreadLabelBar threadId={item.threadId} label={label} statuses={statuses} canEditStatuses={!!canEditStatuses} onChanged={onLabelsChanged} />
         )}
+        <FieldsPanel threadId={item.threadId} caseId={item.caseId} />
       </div>
 
       <ComplaintFlagBanner caseId={item.caseId} clientName={item.debtorName} />
@@ -216,6 +218,9 @@ export function ActiveThreadWorkspace({
         agentId={agentId}
         agentName={agentName}
         onSent={onAssigned}
+        label={label}
+        statuses={statuses}
+        onLabelsChanged={onLabelsChanged}
       />
     </div>
   );
@@ -340,9 +345,19 @@ const ACTION_CARD_ICONS: Record<string, React.ReactNode> = {
 };
 
 function ThreadComposer({
-  item, agentId, agentName, onSent,
-}: { item: QueueItem; agentId: string; agentName: string; onSent: () => void }) {
+  item, agentId, agentName, onSent, label, statuses, onLabelsChanged,
+}: { item: QueueItem; agentId: string; agentName: string; onSent: () => void; label?: ThreadLabel; statuses?: ThreadStatus[]; onLabelsChanged?: () => void }) {
   const [channel, setChannel] = useState<CommsChannel>(item.channel === "sms" || item.channel === "whatsapp" ? item.channel : "email");
+  const [lastReplyChannel, setLastReplyChannel] = useState<CommsChannel>(channel === "internal_note" ? "email" : channel);
+  const [nextStatus, setNextStatus] = useState("");
+  const [repliesSignal, setRepliesSignal] = useState(0);
+  const isNote = channel === "internal_note";
+
+  function chooseChannel(ch: CommsChannel) {
+    setChannel(ch);
+    if (ch !== "internal_note") setLastReplyChannel(ch);
+  }
+  function setNoteMode(on: boolean) { chooseChannel(on ? "internal_note" : lastReplyChannel); }
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -380,8 +395,8 @@ function ThreadComposer({
     if (name) setAttachments((prev) => [...prev, name]);
   }
 
-  async function handleSubmit(closeThread?: boolean) {
-    if (!body.trim()) return;
+  async function handleSubmit() {
+    if (!body.trim() || sending || overLimit) return;
     setSending(true);
     setSendError(null);
     try {
@@ -410,23 +425,46 @@ function ThreadComposer({
       setSubject("");
       setBody("");
       setAttachments([]);
+      if (nextStatus) {
+        const err = await setThreadLabel(item.threadId, nextStatus, label?.tags ?? []);
+        if (err) setSendError(`Sent, but the status was not changed: ${err}`); else { setNextStatus(""); onLabelsChanged?.(); }
+      }
       onSent();
     } catch (e) {
       setSendError((e as Error).message);
     } finally {
       setSending(false);
     }
-    if (closeThread) void closeThread;
   }
+
+  // Ctrl/Cmd+K opens saved replies, Alt+N switches between reply and private note
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !isNote) { e.preventDefault(); setRepliesSignal((n) => n + 1); }
+      else if (e.altKey && e.key.toLowerCase() === "n") { e.preventDefault(); setNoteMode(!isNote); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <div className="shrink-0 border-t border-slate-200 p-3 dark:border-slate-700">
+      {/* Reply or private note */}
+      <div className="mb-2 flex items-center gap-2">
+        <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-800/50">
+          <button onClick={() => setNoteMode(false)} className={`rounded-md px-3 py-1 ${!isNote ? "bg-white text-slate-800 shadow-sm dark:bg-slate-700 dark:text-slate-100" : "text-slate-500"}`}>Reply</button>
+          <button onClick={() => setNoteMode(true)} className={`rounded-md px-3 py-1 ${isNote ? "bg-amber-100 text-amber-800 shadow-sm dark:bg-amber-500/20 dark:text-amber-300" : "text-slate-500"}`}>Private note</button>
+        </div>
+        <span className="text-[10px] text-slate-400">{isNote ? "Only your team sees this. Nothing is sent to the client." : "Ctrl+Enter sends · Ctrl+K saved replies · Alt+N private note"}</span>
+      </div>
+
       {/* Channel Tabs */}
+      {!isNote && (
       <div className="mb-2.5 flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800/50">
-        {(Object.keys(CHANNEL_META) as CommsChannel[]).map((ch) => (
+        {(Object.keys(CHANNEL_META) as CommsChannel[]).filter((ch) => ch !== "internal_note").map((ch) => (
           <button
             key={ch}
-            onClick={() => setChannel(ch)}
+            onClick={() => chooseChannel(ch)}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-all ${
               channel === ch
                 ? "bg-white text-slate-800 shadow-sm dark:bg-slate-700 dark:text-slate-100"
@@ -438,6 +476,7 @@ function ThreadComposer({
           </button>
         ))}
       </div>
+      )}
 
       {/* FCA Template Dropdown */}
       {showTemplates && (
@@ -490,9 +529,10 @@ function ThreadComposer({
       <textarea
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        placeholder={`Compose ${CHANNEL_META[channel].label}...`}
-        rows={channel === "internal_note" ? 3 : 4}
-        className="input text-sm"
+        onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void handleSubmit(); } }}
+        placeholder={isNote ? "Write a private note for your team..." : `Compose ${CHANNEL_META[channel].label}...`}
+        rows={isNote ? 3 : 4}
+        className={`input text-sm ${isNote ? "border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10" : ""}`}
       />
 
       {/* Footer: char counter, templates, action cards, attachments, send */}
@@ -529,6 +569,7 @@ function ThreadComposer({
               channel={channel}
               ctx={mergeCtx}
               onPick={(r) => { if (r.subject) setSubject(r.subject); setBody(r.body); }}
+              openSignal={repliesSignal}
             />
           )}
 
@@ -561,20 +602,19 @@ function ThreadComposer({
 
         {/* Send buttons */}
         <div className="flex items-center gap-2">
+          {statuses && statuses.some((st) => st.is_active) && (
+            <select value={nextStatus} onChange={(e) => setNextStatus(e.target.value)} className="input w-40 text-xs" title="Set the conversation status when this is sent">
+              <option value="">Keep status</option>
+              {statuses.filter((st) => st.is_active).map((st) => <option key={st.key} value={st.key}>Then: {st.label}</option>)}
+            </select>
+          )}
           <button
-            onClick={() => handleSubmit(false)}
+            onClick={() => void handleSubmit()}
             disabled={sending || !body.trim() || overLimit}
-            className="btn btn-primary bg-emerald-600 text-sm hover:bg-emerald-700 disabled:opacity-50"
+            className={`btn btn-primary text-sm disabled:opacity-50 ${isNote ? "bg-amber-600 hover:bg-amber-700" : "bg-emerald-600 hover:bg-emerald-700"}`}
           >
             <Send className="h-4 w-4" />
-            {sending ? "Sending..." : "Send Message"}
-          </button>
-          <button
-            onClick={() => handleSubmit(true)}
-            disabled={sending || !body.trim() || overLimit}
-            className="btn btn-secondary text-sm disabled:opacity-50"
-          >
-            Send & Close
+            {sending ? "Sending..." : isNote ? "Add Note" : "Send Message"}
           </button>
         </div>
       </div>

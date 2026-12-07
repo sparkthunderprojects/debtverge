@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MessageSquareText, ChevronDown, Plus, Pencil, Archive, X, Users, User } from "lucide-react";
 import {
   useSavedReplies, saveReply, archiveReply, mergeReply, MERGE_FIELDS,
@@ -8,9 +8,10 @@ import {
 // Saved replies for the composer: pick one to fill the message (merge fields filled in), or manage the firm's replies.
 
 export function SavedRepliesButton({
-  channel, ctx, onPick,
-}: { channel: ReplyChannel; ctx: MergeContext; onPick: (r: { subject: string | null; body: string }) => void }) {
+  channel, ctx, onPick, openSignal,
+}: { channel: ReplyChannel; ctx: MergeContext; onPick: (r: { subject: string | null; body: string }) => void; openSignal?: number }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (openSignal) setOpen(true); }, [openSignal]);
   const [managing, setManaging] = useState<SavedReply | "new" | null>(null);
   const { replies, loading, error, reload } = useSavedReplies(channel);
 
