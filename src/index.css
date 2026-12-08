@@ -122,3 +122,8 @@ body {
   font-weight: 600 !important;
   color: #0f172a !important;
 }
+
+/* Public pages take the firm's brand colour (set in DeskVerge settings) */
+.dv-brand .btn-primary, .dv-brand .bg-blue-600 { background-color: var(--accent, #2563eb); border-color: var(--accent, #2563eb); }
+.dv-brand .text-blue-600 { color: var(--accent, #2563eb); }
+.dv-brand .border-blue-600 { border-color: var(--accent, #2563eb); }

@@ -74,13 +74,14 @@ export function HelpFormRoute({ token }: { token: string }) {
 
 // ---------- help centre and customer ticket page ----------
 interface PArticle { title: string; slug: string; snippet?: string }
-interface PHome { brand: string; intro: string; categories: { id: string; name: string; description: string | null; articles: PArticle[] }[]; uncategorised: PArticle[] }
+interface PHome { brand: string; color?: string; chat?: boolean; intro: string; categories: { id: string; name: string; description: string | null; articles: PArticle[] }[]; uncategorised: PArticle[] }
 const portal = (body: Record<string, unknown>) => call(body, "desk-portal");
 
-function Shell({ brand, children, wide }: { brand?: string; children: React.ReactNode; wide?: boolean }) {
+function Shell({ brand, color, children, wide }: { brand?: string; color?: string; children: React.ReactNode; wide?: boolean }) {
+  const accent = color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : undefined;
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white px-4 py-4"><div className={`mx-auto ${wide ? "max-w-3xl" : "max-w-xl"}`}><p className="text-base font-semibold text-slate-900">{brand ?? "Help"}</p></div></header>
+    <div className="dv-brand min-h-screen bg-slate-50" style={accent ? ({ "--accent": accent } as React.CSSProperties) : undefined}>
+      <header className="border-b border-slate-200 bg-white px-4 py-4" style={accent ? { borderTop: `4px solid ${accent}` } : undefined}><div className={`mx-auto ${wide ? "max-w-3xl" : "max-w-xl"}`}><p className="text-base font-semibold text-slate-900">{brand ?? "Help"}</p></div></header>
       <main className={`mx-auto p-4 sm:py-8 ${wide ? "max-w-3xl" : "max-w-xl"}`}>{children}</main>
     </div>
   );
@@ -106,6 +107,12 @@ export function PortalRoute({ token }: { token: string }) {
 
   useEffect(() => { void portal({ action: "home", key }).then((r) => { if (r.ok) setHome(r.data as unknown as PHome); else setMissing(true); }); }, [key]);
   useEffect(() => {
+    if (!home?.chat || document.getElementById("deskverge-chat-script")) return;
+    const sc = document.createElement("script");
+    sc.id = "deskverge-chat-script"; sc.src = "/deskverge-chat.js"; sc.async = true; sc.setAttribute("data-key", key);
+    document.body.appendChild(sc);
+  }, [home?.chat, key]);
+  useEffect(() => {
     setArticle(null); setRated(false);
     if (slug) void portal({ action: "article", key, slug }).then((r) => { if (r.ok) setArticle(r.data as never); else setMissing(true); });
   }, [key, slug]);
@@ -129,7 +136,7 @@ export function PortalRoute({ token }: { token: string }) {
 
   if (slug && article) {
     return (
-      <Shell brand={home.brand} wide>
+      <Shell brand={home.brand} color={home.color} wide>
         <a className="text-sm text-blue-600 hover:underline" href={base}>All articles</a>
         <article className="panel mt-3 !p-6">
           {article.category && <p className="text-xs text-slate-500">{article.category}</p>}
@@ -146,10 +153,10 @@ export function PortalRoute({ token }: { token: string }) {
       </Shell>
     );
   }
-  if (slug) return <Shell brand={home.brand}><p className="text-sm text-slate-500" role="status">Loading</p></Shell>;
+  if (slug) return <Shell brand={home.brand} color={home.color}><p className="text-sm text-slate-500" role="status">Loading</p></Shell>;
 
   return (
-    <Shell brand={home.brand} wide>
+    <Shell brand={home.brand} color={home.color} wide>
       <h1 className="text-2xl font-semibold text-slate-900">{home.intro}</h1>
       <div className="mt-4"><label className="sr-only" htmlFor="pq">Search the help centre</label>
         <input id="pq" className="input" placeholder="Search for an answer" value={q} onChange={(e) => setQ(e.target.value)} /></div>
@@ -198,7 +205,7 @@ export function PortalRoute({ token }: { token: string }) {
   );
 }
 
-interface PTicket { number: number; subject: string; created_at: string; status: string | null; is_solved: boolean; brand: string; can_rate: boolean; rating: number | null;
+interface PTicket { color?: string; number: number; subject: string; created_at: string; status: string | null; is_solved: boolean; brand: string; can_rate: boolean; rating: number | null;
   messages: { who: "you" | "agent"; name: string; body: string; created_at: string }[] }
 
 export function TicketLinkRoute({ token }: { token: string }) {
@@ -227,7 +234,7 @@ export function TicketLinkRoute({ token }: { token: string }) {
   };
   const fmt = (d: string) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
-    <Shell brand={t.brand} wide>
+    <Shell brand={t.brand} color={t.color} wide>
       <div className="panel !p-5">
         <p className="text-xs text-slate-500">Request #{t.number} · {t.status ?? "Open"}</p>
         <h1 className="mt-0.5 text-lg font-semibold text-slate-900">{t.subject}</h1>

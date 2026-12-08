@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Copy, Plus } from "lucide-react";
 import {
-  CHANNEL_LABEL, PRIORITY_LABEL, TONE_CLASS, saveField, saveForm, saveGroup, saveMailSettings, saveRule, saveSettings, saveSla, saveStatuses, saveWorkHours, setAgent, setRoundRobin, useAgents, useDeskOverview, useDeskSettings, useFields, useForms, useGroupFlags, useGroups, useMailSettings, useRules, useSla, useWorkHours,
+  CHANNEL_LABEL, PRIORITY_LABEL, TONE_CLASS, saveField, saveForm, saveGroup, saveBrand, saveMailSettings, saveRule, saveSettings, saveSla, saveStatuses, saveWorkHours, setAgent, setRoundRobin, useAgents, useBrand, useDeskOverview, useDeskSettings, useFields, useForms, useGroupFlags, useGroups, useMailSettings, useRules, useSla, useWorkHours,
   type DeskField, type DeskForm, type DeskGroup, type DeskRule, type DeskStatus, type Priority, type SlaHours, type StatusCategory, type Tone,
 } from "../lib/desk-hooks";
 
-type Tab = "teams" | "agents" | "statuses" | "fields" | "rules" | "targets" | "general" | "forms" | "email";
+type Tab = "teams" | "agents" | "statuses" | "fields" | "rules" | "targets" | "general" | "forms" | "email" | "brand";
 
 export function SettingsPage() {
   const [tab, setTab] = useState<Tab>("teams");
@@ -14,7 +14,7 @@ export function SettingsPage() {
       <div className="mx-auto max-w-3xl">
         <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-slate-100">Settings</h2>
         <div className="mb-4 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-700" role="tablist">
-          {([["teams", "Teams"], ["agents", "Agents"], ["statuses", "Statuses"], ["fields", "Fields"], ["rules", "Automation"], ["targets", "Reply targets"], ["general", "Help centre and replies"], ["forms", "Web forms"], ["email", "Email"]] as [Tab, string][]).map(([k, l]) => (
+          {([["teams", "Teams"], ["agents", "Agents"], ["statuses", "Statuses"], ["fields", "Fields"], ["rules", "Automation"], ["targets", "Reply targets"], ["general", "Help centre and replies"], ["forms", "Web forms"], ["email", "Email"], ["brand", "Look and chat"]] as [Tab, string][]).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === k ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-slate-700"}`}>{l}</button>
           ))}
@@ -28,6 +28,7 @@ export function SettingsPage() {
         {tab === "targets" && <Targets />}
         {tab === "forms" && <Forms />}
         {tab === "email" && <EmailTab />}
+        {tab === "brand" && <BrandTab />}
       </div>
     </div>
   );
@@ -492,6 +493,55 @@ function EmailTab() {
       </div>
       <p className="text-xs text-slate-500">Waiting to send: {settings.queued}. Failed: {settings.failed}.</p>
       {msgText && <p className="text-sm text-slate-600" role="status">{msgText}</p>}
+    </div>
+  );
+}
+
+function BrandTab() {
+  const { brand, reload } = useBrand();
+  const [color, setColor] = useState<string | null>(null);
+  const [welcome, setWelcome] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  if (!brand) return <p className="text-sm text-slate-500">Loading…</p>;
+  const save = async (patch: Record<string, string | boolean>) => {
+    const r = await saveBrand(patch);
+    setNote(r ?? "Saved");
+    if (!r) { setColor(null); setWelcome(null); await reload(); }
+  };
+  const cur = color ?? brand.brand_color;
+  const snippet = brand.portal_key ? `<script src="https://app.debtverge.com/deskverge-chat.js" data-key="${brand.portal_key}" async></script>` : "";
+  return (
+    <div className="space-y-4">
+      <div className="panel space-y-3 !p-4">
+        <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Brand colour</p>
+        <p className="text-xs text-slate-500">Used on your help centre, customer ticket page, chat window and the emails your customers receive.</p>
+        <div className="flex items-center gap-3">
+          <input type="color" value={cur} onChange={(e) => setColor(e.target.value)} aria-label="Brand colour" className="h-10 w-14 cursor-pointer rounded border border-slate-200" />
+          <input className="input !w-32" value={cur} onChange={(e) => setColor(e.target.value)} aria-label="Colour code" />
+          <span className="rounded-md px-3 py-1.5 text-sm font-medium text-white" style={{ background: cur }}>Preview</span>
+          {color !== null && color !== brand.brand_color && <button className="btn-primary" onClick={() => void save({ brand_color: color })}>Save colour</button>}
+        </div>
+      </div>
+      <div className="panel space-y-3 !p-4">
+        <label className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-slate-100">
+          <input type="checkbox" checked={brand.chat_enabled} onChange={(e) => void save({ chat_enabled: e.target.checked })} />Live chat on your website
+        </label>
+        <p className="text-xs text-slate-500">Visitors start a chat from a button on your site. Each chat becomes a ticket, and your replies appear in the chat within a few seconds.</p>
+        <div>
+          <label className="mb-1 block text-xs text-slate-500">Welcome message</label>
+          <textarea className="input w-full" rows={2} maxLength={200} value={welcome ?? brand.chat_welcome} onChange={(e) => setWelcome(e.target.value)} />
+          {welcome !== null && welcome !== brand.chat_welcome && <button className="btn-primary mt-2" onClick={() => void save({ chat_welcome: welcome })}>Save message</button>}
+        </div>
+        {brand.chat_enabled && snippet && (
+          <div>
+            <p className="mb-1 text-xs text-slate-500">Paste this just before the closing body tag on your website.</p>
+            <code className="block break-all rounded-md bg-slate-100 p-2 text-xs text-slate-800 dark:bg-slate-800 dark:text-slate-200">{snippet}</code>
+            <button className="btn-secondary mt-2 !py-1" onClick={() => { void navigator.clipboard.writeText(snippet); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><Copy className="h-4 w-4" />{copied ? "Copied" : "Copy code"}</button>
+          </div>
+        )}
+      </div>
+      {note && <p className="text-sm text-slate-600" role="status">{note}</p>}
     </div>
   );
 }

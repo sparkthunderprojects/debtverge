@@ -453,3 +453,26 @@ export async function saveWorkHours(h: WorkHours): Promise<string | null> {
   const { error } = await supabase.rpc("desk_hours_save", { p_on: h.on, p_tz: h.tz, p_start: h.start, p_end: h.end, p_days: h.days });
   return msg(error);
 }
+
+export interface BrandSettings { brand_color: string; chat_enabled: boolean; chat_welcome: string; portal_key: string | null }
+export function useBrand() {
+  const [brand, setBrand] = useState<BrandSettings | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await supabase.rpc("desk_brand_get");
+    if (data) setBrand(data as BrandSettings);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  return { brand, reload: load };
+}
+export async function saveBrand(patch: Record<string, string | boolean>): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_brand_save", { p_patch: patch });
+  return msg(error);
+}
+export async function exportContact(id: string): Promise<{ data?: unknown; error?: string }> {
+  const { data, error } = await supabase.rpc("desk_contact_export", { p_id: id });
+  return error ? { error: msg(error) ?? "Could not export" } : { data };
+}
+export async function eraseContact(id: string): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_contact_erase", { p_id: id });
+  return msg(error);
+}

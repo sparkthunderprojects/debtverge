@@ -77,7 +77,7 @@ export default function DeskVergeRoot() {
         </nav>
         <main className="min-h-0 min-w-0 flex-1">
           {nav.page === "tickets" && <TicketsPage filter={nav.filter} title={nav.title} overview={overview} onNew={() => setShowNew(true)} onChanged={() => void reload()} onViewSaved={() => void reloadViews()} refreshKey={tick} />}
-          {nav.page === "contacts" && <ContactsPage canEdit={overview.can_edit} onOpenTickets={goContact} />}
+          {nav.page === "contacts" && <ContactsPage canEdit={overview.can_edit} canManage={overview.can_manage} onOpenTickets={goContact} />}
           {nav.page === "reports" && <ReportsPage />}
           {nav.page === "replies" && <RepliesPage canEdit={overview.can_edit} canManage={overview.can_manage} />}
           {nav.page === "help" && <HelpCentrePage canEdit={overview.can_edit} canManage={overview.can_manage} />}
