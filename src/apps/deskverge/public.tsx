@@ -74,13 +74,24 @@ export function HelpFormRoute({ token }: { token: string }) {
 
 // ---------- help centre and customer ticket page ----------
 interface PArticle { title: string; slug: string; snippet?: string }
-interface PHome { brand: string; color?: string; chat?: boolean; intro: string; categories: { id: string; name: string; description: string | null; articles: PArticle[] }[]; uncategorised: PArticle[] }
+interface PHome { brand: string; color?: string; css?: string; chat?: boolean; intro: string; categories: { id: string; name: string; description: string | null; articles: PArticle[] }[]; uncategorised: PArticle[] }
 const portal = (body: Record<string, unknown>) => call(body, "desk-portal");
+async function uploadFile(token: string, file: File): Promise<string | null> {
+  const fd = new FormData(); fd.append("token", token); fd.append("file", file);
+  try {
+    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/desk-upload`, {
+      method: "POST", headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string }, body: fd });
+    if (res.ok) return null;
+    const d = await res.json().catch(() => ({}));
+    return String((d as { error?: string }).error ?? "The file could not be sent. Please try again.");
+  } catch { return "The file could not be sent. Check your connection and try again."; }
+}
 
-function Shell({ brand, color, children, wide }: { brand?: string; color?: string; children: React.ReactNode; wide?: boolean }) {
+function Shell({ brand, color, css, children, wide }: { brand?: string; color?: string; css?: string; children: React.ReactNode; wide?: boolean }) {
   const accent = color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : undefined;
   return (
     <div className="dv-brand min-h-screen bg-slate-50" style={accent ? ({ "--accent": accent } as React.CSSProperties) : undefined}>
+      {css ? <style>{css}</style> : null}
       <header className="border-b border-slate-200 bg-white px-4 py-4" style={accent ? { borderTop: `4px solid ${accent}` } : undefined}><div className={`mx-auto ${wide ? "max-w-3xl" : "max-w-xl"}`}><p className="text-base font-semibold text-slate-900">{brand ?? "Help"}</p></div></header>
       <main className={`mx-auto p-4 sm:py-8 ${wide ? "max-w-3xl" : "max-w-xl"}`}>{children}</main>
     </div>
@@ -136,7 +147,7 @@ export function PortalRoute({ token }: { token: string }) {
 
   if (slug && article) {
     return (
-      <Shell brand={home.brand} color={home.color} wide>
+      <Shell brand={home.brand} color={home.color} css={home.css} wide>
         <a className="text-sm text-blue-600 hover:underline" href={base}>All articles</a>
         <article className="panel mt-3 !p-6">
           {article.category && <p className="text-xs text-slate-500">{article.category}</p>}
@@ -153,10 +164,10 @@ export function PortalRoute({ token }: { token: string }) {
       </Shell>
     );
   }
-  if (slug) return <Shell brand={home.brand} color={home.color}><p className="text-sm text-slate-500" role="status">Loading</p></Shell>;
+  if (slug) return <Shell brand={home.brand} color={home.color} css={home.css}><p className="text-sm text-slate-500" role="status">Loading</p></Shell>;
 
   return (
-    <Shell brand={home.brand} color={home.color} wide>
+    <Shell brand={home.brand} color={home.color} css={home.css} wide>
       <h1 className="text-2xl font-semibold text-slate-900">{home.intro}</h1>
       <div className="mt-4"><label className="sr-only" htmlFor="pq">Search the help centre</label>
         <input id="pq" className="input" placeholder="Search for an answer" value={q} onChange={(e) => setQ(e.target.value)} /></div>
@@ -205,7 +216,7 @@ export function PortalRoute({ token }: { token: string }) {
   );
 }
 
-interface PTicket { color?: string; number: number; subject: string; created_at: string; status: string | null; is_solved: boolean; brand: string; can_rate: boolean; rating: number | null;
+interface PTicket { color?: string; css?: string; number: number; subject: string; created_at: string; status: string | null; is_solved: boolean; brand: string; can_rate: boolean; rating: number | null;
   messages: { who: "you" | "agent"; name: string; body: string; created_at: string }[] }
 
 export function TicketLinkRoute({ token }: { token: string }) {
@@ -216,6 +227,7 @@ export function TicketLinkRoute({ token }: { token: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [score, setScore] = useState(0);
   const [comment, setComment] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const load = async () => { const r = await portal({ action: "ticket", token }); if (r.ok) setT(r.data as unknown as PTicket); else setMissing(true); };
   useEffect(() => { void load(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -223,9 +235,15 @@ export function TicketLinkRoute({ token }: { token: string }) {
   if (!t) return <Shell><p className="text-sm text-slate-500" role="status">Loading</p></Shell>;
   const reply = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr(null);
-    const r = await portal({ action: "reply", token, message: msg });
-    setBusy(false);
-    if (r.ok) { setMsg(""); await load(); } else setErr(String(r.data.error ?? "Something went wrong. Please try again."));
+    if (file) {
+      const fe = await uploadFile(token, file);
+      if (fe) { setBusy(false); setErr(fe); return; }
+    }
+    if (msg.trim()) {
+      const r = await portal({ action: "reply", token, message: msg });
+      if (!r.ok) { setBusy(false); setErr(String(r.data.error ?? "Something went wrong. Please try again.")); return; }
+    }
+    setBusy(false); setMsg(""); setFile(null); await load();
   };
   const rate = async () => {
     if (!score) return;
@@ -234,7 +252,7 @@ export function TicketLinkRoute({ token }: { token: string }) {
   };
   const fmt = (d: string) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
-    <Shell brand={t.brand} color={t.color} wide>
+    <Shell brand={t.brand} color={t.color} css={t.css} wide>
       <div className="panel !p-5">
         <p className="text-xs text-slate-500">Request #{t.number} · {t.status ?? "Open"}</p>
         <h1 className="mt-0.5 text-lg font-semibold text-slate-900">{t.subject}</h1>
@@ -260,9 +278,13 @@ export function TicketLinkRoute({ token }: { token: string }) {
       {t.rating && <p className="mt-5 text-sm text-slate-600">Thank you, you rated this {t.rating} out of 5.</p>}
       <form onSubmit={reply} className="panel mt-5 space-y-3 !p-5">
         <label className="label" htmlFor="tl-msg">{t.is_solved ? "Need more help? Reply to reopen this request" : "Add a reply"}</label>
-        <textarea id="tl-msg" required className="input min-h-[100px]" maxLength={10000} value={msg} onChange={(e) => setMsg(e.target.value)} />
+        <textarea id="tl-msg" required={!file} className="input min-h-[100px]" maxLength={10000} value={msg} onChange={(e) => setMsg(e.target.value)} />
+        <div>
+          <label className="label" htmlFor="tl-file">Attach a file (optional, up to 5 MB)</label>
+          <input id="tl-file" type="file" className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        </div>
         {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
-        <button className="btn-primary" disabled={busy || !msg.trim()}>{busy ? "Sending" : "Send reply"}</button>
+        <button className="btn-primary" disabled={busy || (!msg.trim() && !file)}>{busy ? "Sending" : "Send reply"}</button>
       </form>
     </Shell>
   );

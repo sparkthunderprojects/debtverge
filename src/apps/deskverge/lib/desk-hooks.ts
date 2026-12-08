@@ -474,7 +474,7 @@ export async function saveWorkHours(h: WorkHours): Promise<string | null> {
   return msg(error);
 }
 
-export interface BrandSettings { brand_color: string; chat_enabled: boolean; chat_welcome: string; portal_key: string | null }
+export interface BrandSettings { brand_color: string; chat_enabled: boolean; chat_welcome: string; portal_key: string | null; custom_css?: string }
 export function useBrand() {
   const [brand, setBrand] = useState<BrandSettings | null>(null);
   const load = useCallback(async () => {

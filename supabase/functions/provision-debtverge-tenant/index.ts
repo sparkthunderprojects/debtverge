@@ -25,6 +25,7 @@ interface TenantSignupInput {
   total_gbp: number;
   admin_password: string;
   package_slug?: string;
+  include_deskverge?: boolean;
 }
 
 const DEFAULT_PACKAGE_SLUG = "debt_management_suite";
@@ -108,6 +109,7 @@ Deno.serve(async (req: Request) => {
     total_gbp,
     admin_password,
     package_slug,
+    include_deskverge,
   } = input;
 
   if (!company_name || !admin_email || !admin_password || !fca_frn) {
@@ -247,6 +249,10 @@ Deno.serve(async (req: Request) => {
       role: "admin",
       status: "ACTIVE",
     });
+
+    // DeskVerge: every firm gets its Support Agent / Support Manager roles; the licence is switched on when asked for
+    await admin.rpc("seed_deskverge_roles", { org: org.id });
+    if (include_deskverge === true) await admin.rpc("deskverge_enable", { p_org: org.id });
 
     // Step 8: Grant licences based on the selected package (or default)
     const pkgSlug = package_slug || DEFAULT_PACKAGE_SLUG;

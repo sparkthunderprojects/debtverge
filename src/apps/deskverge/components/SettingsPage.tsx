@@ -501,13 +501,14 @@ function BrandTab() {
   const { brand, reload } = useBrand();
   const [color, setColor] = useState<string | null>(null);
   const [welcome, setWelcome] = useState<string | null>(null);
+  const [css, setCss] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   if (!brand) return <p className="text-sm text-slate-500">Loading…</p>;
   const save = async (patch: Record<string, string | boolean>) => {
     const r = await saveBrand(patch);
     setNote(r ?? "Saved");
-    if (!r) { setColor(null); setWelcome(null); await reload(); }
+    if (!r) { setColor(null); setWelcome(null); setCss(null); await reload(); }
   };
   const cur = color ?? brand.brand_color;
   const snippet = brand.portal_key ? `<script src="https://app.debtverge.com/deskverge-chat.js" data-key="${brand.portal_key}" async></script>` : "";
@@ -540,6 +541,12 @@ function BrandTab() {
             <button className="btn-secondary mt-2 !py-1" onClick={() => { void navigator.clipboard.writeText(snippet); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><Copy className="h-4 w-4" />{copied ? "Copied" : "Copy code"}</button>
           </div>
         )}
+      </div>
+      <div className="panel space-y-3 !p-4">
+        <p className="text-sm font-medium text-slate-900 dark:text-slate-100">Custom styles</p>
+        <p className="text-xs text-slate-500">Optional CSS for your help centre and customer ticket page, for example fonts or spacing. Images, imports and scripts are removed. Up to 4,000 characters.</p>
+        <textarea className="input w-full font-mono text-xs" rows={6} maxLength={4000} spellCheck={false} placeholder={"h1 { letter-spacing: -0.01em; }"} value={css ?? brand.custom_css ?? ""} onChange={(e) => setCss(e.target.value)} aria-label="Custom CSS" />
+        {css !== null && css !== (brand.custom_css ?? "") && <button className="btn-primary" onClick={() => void save({ custom_css: css })}>Save styles</button>}
       </div>
       {note && <p className="text-sm text-slate-600" role="status">{note}</p>}
     </div>
