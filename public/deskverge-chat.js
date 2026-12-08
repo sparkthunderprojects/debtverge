@@ -32,7 +32,26 @@
     var input = el("input", "flex:1;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;font-size:14px;min-width:0");
     input.placeholder = "Type your message"; input.maxLength = 4000; input.setAttribute("aria-label", "Message");
     var send = el("button", "border:0;background:" + color + ";color:#fff;border-radius:8px;padding:0 14px;font-size:14px;cursor:pointer", "Send");
-    form.appendChild(input); form.appendChild(send);
+    var note = el("p", "margin:0;padding:4px 12px;color:#be123c;font-size:13px;background:#fff;display:none");
+    function say(t) { note.textContent = t; note.style.display = t ? "block" : "none"; }
+    var clip = el("button", "border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:8px;padding:0 10px;font-size:16px;cursor:pointer", "\u{1F4CE}");
+    clip.type = "button"; clip.setAttribute("aria-label", "Attach a file"); clip.title = "Attach a file (up to 5 MB)";
+    var pick = el("input"); pick.type = "file"; pick.style.display = "none";
+    pick.accept = ".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx";
+    clip.addEventListener("click", function () {
+      if (!token) { say("Send your first message, then you can attach a file."); return; }
+      pick.click();
+    });
+    pick.addEventListener("change", function () {
+      var f = pick.files && pick.files[0]; pick.value = ""; if (!f) return;
+      say("Sending file\u2026"); clip.disabled = true;
+      var fd = new FormData(); fd.append("token", token); fd.append("file", f);
+      fetch(API.replace("desk-portal", "desk-upload"), { method: "POST", body: fd })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "The file could not be sent"); say(""); poll(); }); })
+        .catch(function (x) { say(x.message); })
+        .then(function () { clip.disabled = false; });
+    });
+    form.appendChild(clip); form.appendChild(input); form.appendChild(send);
     var intro = el("div", "flex:1;padding:14px;display:flex;flex-direction:column;gap:8px;background:#fff");
     var hello = el("p", "margin:0;color:#334155;font-size:14px;line-height:1.5", cfg.welcome);
     var nm = el("input", "border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;font-size:14px"); nm.placeholder = "Your name"; nm.maxLength = 120; nm.setAttribute("aria-label", "Your name");
@@ -40,7 +59,7 @@
     var trap = el("input", "position:absolute;left:-9999px"); trap.tabIndex = -1; trap.setAttribute("aria-hidden", "true"); trap.autocomplete = "off";
     var err = el("p", "margin:0;color:#be123c;font-size:13px");
     intro.appendChild(hello); intro.appendChild(nm); intro.appendChild(em); intro.appendChild(trap); intro.appendChild(err);
-    panel.appendChild(head); panel.appendChild(log); panel.appendChild(form);
+    panel.appendChild(head); panel.appendChild(log); panel.appendChild(note); panel.appendChild(form);
     root.appendChild(panel); root.appendChild(btn);
 
     function bubble(m) {
