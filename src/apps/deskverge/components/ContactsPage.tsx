@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { Download, Plus, Search, Upload, Users } from "lucide-react";
+import { Download, Mail, Phone, Building2, Plus, Search, Star, Upload, Users, X } from "lucide-react";
 import { EmptyState } from "@/core/ui";
 import { downloadCSV } from "@/core/format";
-import { importContacts, saveContact, useContacts, type DeskContact } from "../lib/desk-hooks";
+import { PRIORITY_LABEL, importContacts, saveContact, useContactDetail, useContacts, type DeskContact } from "../lib/desk-hooks";
 
 export function ContactsPage({ canEdit, onOpenTickets }: { canEdit: boolean; onOpenTickets: (c: DeskContact) => void }) {
   const [q, setQ] = useState("");
   const { rows, error, reload } = useContacts(q);
   const [editing, setEditing] = useState<Partial<DeskContact> | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<DeskContact | null>(null);
   const exportCsv = () => downloadCSV("customers.csv", rows.map((c) => ({ Name: c.name, Email: c.email ?? "", Phone: c.phone ?? "", Company: c.company ?? "", Tickets: c.tickets })));
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -47,7 +48,7 @@ export function ContactsPage({ canEdit, onOpenTickets }: { canEdit: boolean; onO
             {rows.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">{c.name}</p>
+                  <button className="truncate text-left text-sm font-medium text-slate-900 hover:text-blue-600 dark:text-slate-100" onClick={() => setViewing(c)}>{c.name}</button>
                   <p className="truncate text-xs text-slate-500">{[c.email, c.phone, c.company].filter(Boolean).join(" · ") || "No contact details"}</p>
                 </div>
                 <button className="btn-ghost !py-1" onClick={() => onOpenTickets(c)}>{c.tickets} ticket{c.tickets === 1 ? "" : "s"}</button>
@@ -57,6 +58,7 @@ export function ContactsPage({ canEdit, onOpenTickets }: { canEdit: boolean; onO
           </div>
         )}
       </div>
+      {viewing && <ContactCard contact={viewing} canEdit={canEdit} onClose={() => setViewing(null)} onEdit={() => { setEditing(viewing); setViewing(null); }} onOpenTickets={() => { onOpenTickets(viewing); setViewing(null); }} />}
       {editing && <ContactForm initial={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(); }} />}
     </div>
   );
@@ -89,6 +91,49 @@ function ContactForm({ initial, onClose, onSaved }: { initial: Partial<DeskConta
           <button className="btn-primary" disabled={busy}>Save customer</button>
         </div>
       </form>
+    </div>
+  );
+}
+
+function ContactCard({ contact, canEdit, onClose, onEdit, onOpenTickets }: { contact: DeskContact; canEdit: boolean; onClose: () => void; onEdit: () => void; onOpenTickets: () => void }) {
+  const { data, error } = useContactDetail(contact.id);
+  const label = (k: string) => data?.statuses.find((s) => s.key === k)?.label ?? k;
+  const rated = data?.tickets.filter((t) => t.csat_score != null) ?? [];
+  const avg = rated.length ? rated.reduce((a, t) => a + (t.csat_score ?? 0), 0) / rated.length : null;
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50" role="dialog" aria-modal="true" aria-label="Customer details" onClick={onClose}>
+      <div className="h-full w-full max-w-md overflow-y-auto bg-white p-5 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-4 flex items-start gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-600 text-lg font-semibold text-white" aria-hidden>{contact.name.trim().charAt(0).toUpperCase()}</div>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-base font-semibold text-slate-900 dark:text-slate-100">{contact.name}</h3>
+            <p className="text-xs text-slate-500">Customer since {new Date(data?.created_at ?? Date.now()).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}</p>
+          </div>
+          <button className="btn-ghost !p-1" onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></button>
+        </div>
+        <dl className="mb-4 space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
+          {contact.email && <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-slate-400" /><a className="hover:underline" href={`mailto:${contact.email}`}>{contact.email}</a></div>}
+          {contact.phone && <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-slate-400" /><a className="hover:underline" href={`tel:${contact.phone}`}>{contact.phone}</a></div>}
+          {contact.company && <div className="flex items-center gap-2"><Building2 className="h-4 w-4 text-slate-400" />{contact.company}</div>}
+          {avg !== null && <div className="flex items-center gap-2"><Star className="h-4 w-4 text-amber-500" />Rates us {avg.toFixed(1)} out of 5 ({rated.length} rating{rated.length === 1 ? "" : "s"})</div>}
+        </dl>
+        {data?.notes && <div className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100"><p className="mb-1 text-xs font-medium">Notes for your team</p><p className="whitespace-pre-wrap">{data.notes}</p></div>}
+        <div className="mb-3 flex gap-2">
+          <button className="btn-primary" onClick={onOpenTickets}>Open in tickets</button>
+          {canEdit && <button className="btn-secondary" onClick={onEdit}>Edit</button>}
+        </div>
+        <h4 className="mb-2 text-sm font-medium text-slate-900 dark:text-slate-100">History</h4>
+        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {data && data.tickets.length === 0 && <p className="text-sm text-slate-500">No tickets yet.</p>}
+        <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+          {data?.tickets.map((t) => (
+            <li key={t.id} className="py-2">
+              <p className="truncate text-sm text-slate-900 dark:text-slate-100"><span className="text-slate-400">#{t.number}</span> {t.subject}</p>
+              <p className="text-xs text-slate-500">{label(t.status_key)} · {PRIORITY_LABEL[t.priority]} priority · {new Date(t.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}{t.csat_score != null ? ` · rated ${t.csat_score}/5` : ""}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

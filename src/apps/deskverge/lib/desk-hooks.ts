@@ -417,3 +417,39 @@ export async function retryMail(id: string): Promise<string | null> {
   const { error } = await supabase.rpc("desk_mail_retry", { p_ticket: id });
   return msg(error);
 }
+
+export interface ContactDetail {
+  id: string; name: string; email: string | null; phone: string | null; company: string | null; notes: string | null; created_at: string;
+  tickets: { id: string; number: number; subject: string; status_key: string; priority: Priority; created_at: string; csat_score: number | null }[];
+  statuses: DeskStatus[];
+}
+export function useContactDetail(id: string | null) {
+  const [data, setData] = useState<ContactDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!id) { setData(null); return; }
+    let live = true;
+    void (async () => {
+      const { data: d, error: e } = await supabase.rpc("desk_contact_get", { p_id: id });
+      if (!live) return;
+      if (e) setError(e.message); else { setError(null); setData(d as ContactDetail); }
+    })();
+    return () => { live = false; };
+  }, [id]);
+  return { data, error };
+}
+
+export interface WorkHours { on: boolean; tz: string; start: number; end: number; days: number[] }
+export function useWorkHours() {
+  const [hours, setHours] = useState<WorkHours | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await supabase.rpc("desk_hours_get");
+    if (data) setHours(data as WorkHours);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  return { hours, reload: load };
+}
+export async function saveWorkHours(h: WorkHours): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_hours_save", { p_on: h.on, p_tz: h.tz, p_start: h.start, p_end: h.end, p_days: h.days });
+  return msg(error);
+}

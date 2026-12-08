@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Copy, Plus } from "lucide-react";
 import {
-  CHANNEL_LABEL, PRIORITY_LABEL, TONE_CLASS, saveField, saveForm, saveGroup, saveMailSettings, saveRule, saveSettings, saveSla, saveStatuses, setAgent, setRoundRobin, useAgents, useDeskOverview, useDeskSettings, useFields, useForms, useGroupFlags, useGroups, useMailSettings, useRules, useSla,
+  CHANNEL_LABEL, PRIORITY_LABEL, TONE_CLASS, saveField, saveForm, saveGroup, saveMailSettings, saveRule, saveSettings, saveSla, saveStatuses, saveWorkHours, setAgent, setRoundRobin, useAgents, useDeskOverview, useDeskSettings, useFields, useForms, useGroupFlags, useGroups, useMailSettings, useRules, useSla, useWorkHours,
   type DeskField, type DeskForm, type DeskGroup, type DeskRule, type DeskStatus, type Priority, type SlaHours, type StatusCategory, type Tone,
 } from "../lib/desk-hooks";
 
@@ -282,6 +282,50 @@ function Targets() {
       {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
       {msg && <p className="text-sm text-emerald-600">{msg}</p>}
       <button className="btn-primary" onClick={save}>Save targets</button>
+      <WorkingHours />
+    </div>
+  );
+}
+
+const DAYS: [number, string][] = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [7, "Sun"]];
+function WorkingHours() {
+  const { hours, reload } = useWorkHours();
+  const [draft, setDraft] = useState<typeof hours>(null);
+  const [msgText, setMsgText] = useState<string | null>(null);
+  if (!hours) return null;
+  const h = draft ?? hours;
+  const set = (patch: Partial<typeof h>) => setDraft({ ...h, ...patch });
+  const save = async () => {
+    const r = await saveWorkHours(h);
+    setMsgText(r ?? "Working hours saved.");
+    if (!r) { setDraft(null); await reload(); }
+  };
+  return (
+    <div className="panel mt-4 space-y-3 !p-4">
+      <label className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-slate-100">
+        <input type="checkbox" checked={h.on} onChange={(e) => set({ on: e.target.checked })} />Only count working hours towards reply targets
+      </label>
+      <p className="text-xs text-slate-500">A ticket that arrives on Friday evening is then due on Monday, not Saturday.</p>
+      {h.on && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Working days">
+            {DAYS.map(([n, l]) => (
+              <button key={n} type="button" aria-pressed={h.days.includes(n)} onClick={() => set({ days: h.days.includes(n) ? h.days.filter((d) => d !== n) : [...h.days, n] })}
+                className={`rounded-md border px-3 py-1 text-sm ${h.days.includes(n) ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200" : "border-slate-200 text-slate-500 dark:border-slate-700"}`}>{l}</button>
+            ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div><label className="label" htmlFor="wh-start">Opens</label>
+              <select id="wh-start" className="input" value={h.start} onChange={(e) => set({ start: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i}>{String(i).padStart(2, "0")}:00</option>)}</select></div>
+            <div><label className="label" htmlFor="wh-end">Closes</label>
+              <select id="wh-end" className="input" value={h.end} onChange={(e) => set({ end: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, i) => i + 1).map((i) => <option key={i} value={i}>{String(i).padStart(2, "0")}:00</option>)}</select></div>
+            <div><label className="label" htmlFor="wh-tz">Time zone</label>
+              <input id="wh-tz" className="input" value={h.tz} onChange={(e) => set({ tz: e.target.value })} /></div>
+          </div>
+        </div>
+      )}
+      {msgText && <p className="text-sm text-slate-600" role="status">{msgText}</p>}
+      {draft && <button className="btn-primary" onClick={save}>Save working hours</button>}
     </div>
   );
 }
