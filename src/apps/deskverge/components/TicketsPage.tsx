@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Inbox, Search, Plus, ChevronLeft, ChevronRight, Lock, Send, Download, Bookmark, GitMerge, AlertCircle, Eye, EyeOff, Link2, BookOpen, Star } from "lucide-react";
+import { Inbox, Search, Plus, ChevronLeft, ChevronRight, Lock, Send, Download, Bookmark, GitMerge, AlertCircle, Eye, EyeOff, Link2, BookOpen, Star, ShieldAlert } from "lucide-react";
 import { EmptyState, Skeleton } from "@/core/ui";
 import { supabase } from "@/core/supabase";
 import { useAuth } from "@/core/auth";
 import { Attachments } from "./Attachments";
 import { relativeTime, formatDateTime, downloadCSV } from "@/core/format";
 import {
-  CHANNEL_LABEL, PRIORITY_CLASS, PRIORITY_LABEL, TONE_CLASS, bulkUpdate, fillReply, followTicket, mergeTickets, replyToTicket, retryMail, saveView, setTicketCc, updateTicket,
+  CHANNEL_LABEL, COMPLAINT_LABEL, PRIORITY_CLASS, PRIORITY_LABEL, TONE_CLASS, bulkUpdate, fillReply, followTicket, mergeTickets, replyToTicket, retryMail, saveView, setComplaint, setTicketCc, updateTicket,
   useDeskReplies, useGroups, useSlaDue, useTicket, useTicketMail, useTickets,
   type DeskField, type DeskOverview, type DeskReplyActions, type DeskStatus, type Priority, type TicketFilter, type TicketRow,
 } from "../lib/desk-hooks";
@@ -154,6 +154,7 @@ function TicketItem({ t, status, active, onOpen, selectable, checked, onCheck, d
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
           <StatusPill status={status} />
           {(t.priority === "high" || t.priority === "urgent") && <span className={PRIORITY_CLASS[t.priority]}>{PRIORITY_LABEL[t.priority]}</span>}
+          {t.complaint && <span className={t.complaint === "unhappy" ? "inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" : "inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 font-medium text-rose-700 dark:bg-rose-900/40 dark:text-rose-200"}><ShieldAlert className="h-3 w-3" />{COMPLAINT_LABEL[t.complaint]}</span>}
           {overdue && <span className="inline-flex items-center gap-1 text-rose-600"><AlertCircle className="h-3 w-3" />Reply overdue</span>}
           <span className="text-slate-500">{t.assignee ?? "Unassigned"}</span>
           {t.group && <span className="text-slate-400">· {t.group}</span>}
@@ -257,6 +258,16 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
           </div>
           <StatusPill status={cur} />
         </div>
+        {ticket.complaint && (
+          <div className={`flex flex-wrap items-start gap-2 border-b px-4 py-2.5 text-sm ${ticket.complaint.level === "unhappy" ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100" : "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100"}`} role="status">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{COMPLAINT_LABEL[ticket.complaint.level]} flagged</p>
+              {ticket.complaint.reasons.length > 0 && <p className="text-xs opacity-90">{ticket.complaint.reasons.join(" · ")}</p>}
+            </div>
+            {can_edit && <button className="btn-secondary !py-1 text-xs" onClick={async () => { const e = await setComplaint(id, false); if (e) setErr(e); else { await reload(); onChanged(); } }}>Not a complaint</button>}
+          </div>
+        )}
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           {messages.map((m) => m.kind === "system" ? (
             <p key={m.id} className="text-center text-xs text-slate-400">{m.body} · {relativeTime(m.created_at)}</p>
@@ -353,6 +364,11 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
           {ticket.following ? <><EyeOff className="h-4 w-4" />Stop following</> : <><Eye className="h-4 w-4" />Follow this ticket</>}
           {ticket.followers > 0 && <span className="text-xs text-slate-400">({ticket.followers})</span>}
         </button>
+        {can_edit && !ticket.complaint && (
+          <button className="btn-secondary !py-1" onClick={async () => { const e = await setComplaint(id, true); if (e) setErr(e); else { await reload(); onChanged(); } }}>
+            <ShieldAlert className="h-4 w-4" />Flag as a complaint
+          </button>
+        )}
         {mail?.mail_on && (
           <Field label="Also copy on emails">
             <input className="input" placeholder="name@example.com, another@example.com" disabled={!can_edit}

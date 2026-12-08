@@ -11,7 +11,7 @@ BEGIN
   IF has_function_privilege('anon', 'public.desk_intake(text,text,text,text,text)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.desk_intake(text,text,text,text,text)', 'EXECUTE') THEN RAISE EXCEPTION 'desk_intake exposed'; END IF;
   -- the public help centre functions are for the service role only
-  SELECT count(*) INTO n FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND (p.proname LIKE 'desk\_portal\_%' OR p.proname LIKE 'desk\_chat\_%' OR p.proname LIKE 'desk\_mail\_pull' OR p.proname IN ('desk_run_timers','desk_pick_agent','desk_apply_rules','desk_inbound','desk_work_deadline','desk_mail_done','desk_mail_secret_ok'))
+  SELECT count(*) INTO n FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND (p.proname LIKE 'desk\_portal\_%' OR p.proname LIKE 'desk\_chat\_%' OR p.proname LIKE 'desk\_mail\_pull' OR p.proname IN ('desk_run_timers','desk_pick_agent','desk_apply_rules','desk_inbound','desk_work_deadline','desk_mail_done','desk_mail_secret_ok','desk_complaint_scan','desk_complaint_apply','desk_complaint_trigger'))
     AND (has_function_privilege('anon', p.oid, 'EXECUTE') OR has_function_privilege('authenticated', p.oid, 'EXECUTE'));
   IF n > 0 THEN RAISE EXCEPTION 'portal or timer functions exposed to clients (%)', n; END IF;
   -- but the staff-facing chat, brand and attachment functions are not public either

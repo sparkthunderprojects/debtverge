@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, BookOpen, CheckCircle2, Clock, Inbox, LogOut, MessageSquareText, Settings, UserCircle, Users } from "lucide-react";
+import { BarChart3, BookOpen, CheckCircle2, Clock, Inbox, LogOut, MessageSquareText, Settings, ShieldAlert, UserCircle, Users } from "lucide-react";
 import { AppSwitcher } from "@/core/AppSwitcher";
 import { Spinner } from "@/core/ui";
 import { useAuth } from "@/core/auth";
@@ -53,6 +53,7 @@ export default function DeskVergeRoot() {
   const items: { id: string; label: string; icon: React.ReactNode; count?: number; title: string; filter: TicketFilter }[] = [
     { id: "mine", label: "Assigned to me", icon: <UserCircle className="h-4 w-4" />, count: overview.mine, title: "Assigned to me", filter: { scope: "mine", category: "" } },
     { id: "unassigned", label: "Unassigned", icon: <Inbox className="h-4 w-4" />, count: overview.unassigned, title: "Unassigned tickets", filter: { scope: "unassigned" } },
+    { id: "complaints", label: "Complaints", icon: <ShieldAlert className="h-4 w-4" />, count: overview.complaints ?? 0, title: "Complaints and unhappy customers", filter: { complaint: true, category: "" } },
     { id: "open", label: "Open", icon: <Inbox className="h-4 w-4" />, count: overview.open, title: "Open tickets", filter: { category: "open" } },
     { id: "waiting", label: "Waiting", icon: <Clock className="h-4 w-4" />, count: overview.waiting, title: "Waiting tickets", filter: { category: "waiting" } },
     { id: "solved", label: "Solved", icon: <CheckCircle2 className="h-4 w-4" />, count: overview.solved, title: "Solved tickets", filter: { category: "solved" } },

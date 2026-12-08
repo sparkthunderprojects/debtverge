@@ -6,14 +6,16 @@ export type Tone = "slate" | "blue" | "amber" | "rose" | "emerald" | "violet";
 export type StatusCategory = "open" | "waiting" | "solved";
 
 export interface DeskStatus { key: string; label: string; tone: Tone; category: StatusCategory; is_active: boolean }
+export type ComplaintLevel = "unhappy" | "complaint" | "formal";
+export const COMPLAINT_LABEL: Record<ComplaintLevel, string> = { unhappy: "Unhappy customer", complaint: "Complaint", formal: "Formal complaint" };
 export interface TicketRow {
   id: string; number: number; subject: string; status_key: string; priority: Priority; channel: string; tags: string[];
   assignee_id: string | null; assignee: string | null; group_id: string | null; group: string | null;
-  contact: { id: string; name: string; email: string | null }; preview: string | null; last_message_at: string; created_at: string;
+  contact: { id: string; name: string; email: string | null }; complaint?: ComplaintLevel | null; preview: string | null; last_message_at: string; created_at: string;
 }
 export interface TicketList { total: number; rows: TicketRow[]; statuses: DeskStatus[] }
 export interface DeskOverview {
-  statuses: DeskStatus[]; mine: number; unassigned: number; open: number; waiting: number; solved: number;
+  statuses: DeskStatus[]; mine: number; unassigned: number; open: number; waiting: number; solved: number; complaints?: number;
   can_edit: boolean; can_manage: boolean; me: string;
 }
 export interface DeskMessage { id: string; kind: "customer" | "agent" | "note" | "system"; author_name: string; body: string; delivery: string; created_at: string }
@@ -22,6 +24,7 @@ export interface TicketDetail {
     id: string; number: number; subject: string; status_key: string; priority: Priority; channel: string; tags: string[];
     assignee_id: string | null; assignee: string | null; group_id: string | null; first_response_at: string | null; solved_at: string | null; created_at: string; updated_at: string;
     custom: Record<string, string | number | boolean>; snooze_until: string | null; following: boolean; followers: number; token: string; csat_score: number | null; csat_comment: string | null;
+    complaint?: { level: ComplaintLevel; score: number; reasons: string[]; at: string | null } | null;
   };
   contact: { id: string; name: string; email: string | null; phone: string | null; company: string | null; other_tickets: number };
   related: { id: string; number: number; subject: string; status_key: string; created_at: string }[];
@@ -37,7 +40,7 @@ export interface DeskForm { id: string; name: string; public_key: string; group_
 
 export interface TicketFilter {
   scope?: "all" | "mine" | "unassigned"; category?: StatusCategory | ""; status?: string; priority?: Priority | ""; group_id?: string; assignee_id?: string;
-  tag?: string; contact_id?: string; q?: string;
+  tag?: string; contact_id?: string; q?: string; complaint?: boolean;
 }
 
 const msg = (e: { message: string } | null) => (e ? e.message : null);
@@ -159,6 +162,11 @@ export async function createTicket(t: {
 
 export async function replyToTicket(id: string, body: string, kind: "reply" | "note", status: string | null): Promise<string | null> {
   const { error } = await supabase.rpc("desk_ticket_reply", { p_ticket: id, p_body: body, p_kind: kind, p_status: status });
+  return msg(error);
+}
+
+export async function setComplaint(id: string, on: boolean): Promise<string | null> {
+  const { error } = await supabase.rpc("desk_complaint_set", { p_ticket: id, p_on: on });
   return msg(error);
 }
 
