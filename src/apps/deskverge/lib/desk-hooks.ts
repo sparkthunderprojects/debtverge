@@ -50,6 +50,10 @@ export function useDeskOverview() {
     if (e) setError(e.message); else { setError(null); setData(d as DeskOverview); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 30000);
+    return () => clearInterval(t);
+  }, [load]);
   return { data, error, reload: load };
 }
 
@@ -58,13 +62,17 @@ export function useTickets(filter: TicketFilter, page: number, pageSize = 30) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const key = JSON.stringify(filter);
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     const { data: d, error: e } = await supabase.rpc("desk_ticket_list", { p_filter: JSON.parse(key), p_limit: pageSize, p_offset: page * pageSize });
-    if (e) { setError(e.message); setData(null); } else { setError(null); setData(d as TicketList); }
-    setLoading(false);
+    if (e) { if (!quiet) { setError(e.message); setData(null); } } else { setError(null); setData(d as TicketList); }
+    if (!quiet) setLoading(false);
   }, [key, page, pageSize]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") void load(true); }, 15000);
+    return () => clearInterval(t);
+  }, [load]);
   return { data, loading, error, reload: load };
 }
 
@@ -77,6 +85,18 @@ export function useTicket(id: string | null) {
     if (e) { setError(e.message); setData(null); } else { setError(null); setData(d as TicketDetail); }
   }, [id]);
   useEffect(() => { setData(null); void load(); }, [load]);
+  // new customer messages and chat lines appear without reloading
+  useEffect(() => {
+    if (!id) return;
+    const t = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data: d, error: e } = await supabase.rpc("desk_ticket_get", { p_ticket: id });
+      if (e) return;
+      const nd = d as TicketDetail;
+      setData((cur) => (cur && cur.ticket.updated_at === nd.ticket.updated_at && cur.messages.length === nd.messages.length ? cur : nd));
+    }, 8000);
+    return () => clearInterval(t);
+  }, [id]);
   return { data, error, reload: load };
 }
 

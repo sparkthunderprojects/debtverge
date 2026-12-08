@@ -33,7 +33,7 @@
     input.placeholder = "Type your message"; input.maxLength = 4000; input.setAttribute("aria-label", "Message");
     var send = el("button", "border:0;background:" + color + ";color:#fff;border-radius:8px;padding:0 14px;font-size:14px;cursor:pointer", "Send");
     form.appendChild(input); form.appendChild(send);
-    var intro = el("div", "padding:14px;display:flex;flex-direction:column;gap:8px;background:#fff");
+    var intro = el("div", "flex:1;padding:14px;display:flex;flex-direction:column;gap:8px;background:#fff");
     var hello = el("p", "margin:0;color:#334155;font-size:14px;line-height:1.5", cfg.welcome);
     var nm = el("input", "border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;font-size:14px"); nm.placeholder = "Your name"; nm.maxLength = 120; nm.setAttribute("aria-label", "Your name");
     var em = el("input", "border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;font-size:14px"); em.placeholder = "Email (optional)"; em.type = "email"; em.setAttribute("aria-label", "Email, optional");

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BarChart3, BookOpen, CheckCircle2, Clock, Inbox, LogOut, MessageSquareText, Settings, UserCircle, Users } from "lucide-react";
 import { AppSwitcher } from "@/core/AppSwitcher";
 import { Spinner } from "@/core/ui";
@@ -18,6 +18,29 @@ type Nav = { page: "tickets"; id: string; title: string; filter: TicketFilter } 
 export default function DeskVergeRoot() {
   const { signOut } = useAuth();
   const { data: overview, error, reload } = useDeskOverview();
+  // the tab title shows how many tickets need a first look; a desktop alert says when new ones arrive
+  const lastNew = useRef<number | null>(null);
+  const waiting = overview ? overview.unassigned + overview.mine : null;
+  useEffect(() => {
+    if (!overview || waiting === null) return;
+    document.title = waiting > 0 ? `(${waiting}) DeskVerge` : "DeskVerge";
+    if (lastNew.current !== null && overview.unassigned > lastNew.current && typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try { new Notification("New ticket", { body: `${overview.unassigned - lastNew.current} new unassigned ticket${overview.unassigned - lastNew.current === 1 ? "" : "s"}` }); } catch { /* not allowed here */ }
+    }
+    lastNew.current = overview.unassigned;
+  }, [overview, waiting]);
+  const [alertsAsk, setAlertsAsk] = useState(typeof Notification !== "undefined" && Notification.permission === "default");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) || el?.isContentEditable) return;
+      if (e.key === "c") { e.preventDefault(); setShowNew(true); }
+      if (e.key === "/") { const box = document.querySelector<HTMLInputElement>('input[aria-label="Search tickets"]'); if (box) { e.preventDefault(); box.focus(); } }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => () => { document.title = "DebtVerge — Debt Management Platform"; }, []);
   const { views, reload: reloadViews } = useViews();
   const [nav, setNav] = useState<Nav>({ page: "tickets", id: "open", title: "Open tickets", filter: { category: "open" } });
   const [showNew, setShowNew] = useState(false);
@@ -45,6 +68,7 @@ export default function DeskVergeRoot() {
         <AppSwitcher currentAppId="deskverge" />
         <span className="mr-auto text-sm font-semibold">DeskVerge</span>
         <Availability />
+        {alertsAsk && <button className="btn-ghost !py-1 text-xs" title="Get a desktop alert when a new ticket arrives" onClick={() => void Notification.requestPermission().then(() => setAlertsAsk(false))}>Turn on alerts</button>}
         <button className="btn-ghost !py-1" onClick={() => void signOut()}><LogOut className="h-4 w-4" />Sign out</button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
