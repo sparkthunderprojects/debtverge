@@ -16,6 +16,17 @@ type Nav = { page: "tickets"; id: string; title: string; filter: TicketFilter } 
 
 /** The signed-in DeskVerge app. The shell mounts it after sign-in and the MFA check. */
 export default function DeskVergeRoot() {
+  // A link from another app (?ticket=<id>) opens that ticket once.
+  const [openRequest] = useState<string | null>(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("ticket");
+      if (!q || !/^[0-9a-f-]{36}$/i.test(q)) return null;
+      const u = new URL(window.location.href);
+      u.searchParams.delete("ticket");
+      window.history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+      return q;
+    } catch { return null; }
+  });
   const { signOut } = useAuth();
   const { data: overview, error, reload } = useDeskOverview();
   // the tab title shows how many tickets need a first look; a desktop alert says when new ones arrive
@@ -101,7 +112,7 @@ export default function DeskVergeRoot() {
           </div>
         </nav>
         <main className="min-h-0 min-w-0 flex-1">
-          {nav.page === "tickets" && <TicketsPage filter={nav.filter} title={nav.title} overview={overview} onNew={() => setShowNew(true)} onChanged={() => void reload()} onViewSaved={() => void reloadViews()} refreshKey={tick} />}
+          {nav.page === "tickets" && <TicketsPage filter={nav.filter} title={nav.title} overview={overview} onNew={() => setShowNew(true)} onChanged={() => void reload()} onViewSaved={() => void reloadViews()} refreshKey={tick} openRequest={openRequest} />}
           {nav.page === "contacts" && <ContactsPage canEdit={overview.can_edit} canManage={overview.can_manage} onOpenTickets={goContact} />}
           {nav.page === "reports" && <ReportsPage />}
           {nav.page === "replies" && <RepliesPage canEdit={overview.can_edit} canManage={overview.can_manage} />}

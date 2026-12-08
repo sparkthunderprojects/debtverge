@@ -5,6 +5,7 @@ import { useCaseTasks, createTask, setTaskStatus, snoozeTask, logDiaryNote, TASK
 import type { DebtCase } from "@/core/types";
 import { ComplaintsPanel } from "./ComplaintsPanel";
 import { ComplaintFlagBanner } from "./ComplaintFlagBanner";
+import { HelpdeskTicketsPanel } from "./HelpdeskTicketsPanel";
 
 const KIND_ICON: Record<TaskKind, React.ReactNode> = {
   task: <ClipboardList className="h-4 w-4" />, call: <Phone className="h-4 w-4" />, statutory: <ShieldCheck className="h-4 w-4" />,
@@ -134,6 +135,7 @@ export function DiaryTab({ caseId, caseData }: { caseId: string | null; caseData
         )}
       </div>
       <ComplaintFlagBanner caseId={caseId} clientName={caseData.debtor_name} />
+      <HelpdeskTicketsPanel caseId={caseId} />
       <ComplaintsPanel caseId={caseId} defaultName={caseData.debtor_name} />
       <p className="flex items-center gap-1.5 text-xs text-slate-400"><CalendarClock className="h-3.5 w-3.5" /> Tasks are created automatically as the case moves through its stages.</p>
     </div>

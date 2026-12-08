@@ -14,6 +14,12 @@ BEGIN
   SELECT count(*) INTO n FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND (p.proname LIKE 'desk\_portal\_%' OR p.proname LIKE 'desk\_chat\_%' OR p.proname LIKE 'desk\_mail\_pull' OR p.proname IN ('desk_run_timers','desk_pick_agent','desk_apply_rules','desk_inbound','desk_work_deadline','desk_mail_done','desk_mail_secret_ok','desk_complaint_scan','desk_complaint_apply','desk_complaint_trigger'))
     AND (has_function_privilege('anon', p.oid, 'EXECUTE') OR has_function_privilege('authenticated', p.oid, 'EXECUTE'));
   IF n > 0 THEN RAISE EXCEPTION 'portal or timer functions exposed to clients (%)', n; END IF;
+  -- the client link functions are for signed-in people only, never anon
+  SELECT count(*) INTO n FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+    AND p.proname IN ('core_find_client','desk_ticket_client','desk_contact_link','core_client_helpdesk','core_case_helpdesk','desk_complaint_to_debtverge','desk_complaint_set')
+    AND has_function_privilege('anon', p.oid, 'EXECUTE');
+  IF n > 0 THEN RAISE EXCEPTION 'client link functions exposed to anon (%)', n; END IF;
+  IF has_function_privilege('authenticated', 'public.core_debt_available(uuid)', 'EXECUTE') OR has_function_privilege('authenticated', 'public.core_client_brief(uuid)', 'EXECUTE') THEN RAISE EXCEPTION 'link helpers exposed'; END IF;
   -- but the staff-facing chat, brand and attachment functions are not public either
   IF has_function_privilege('anon', 'public.desk_chat_start(text,text,text,text)', 'EXECUTE') THEN RAISE EXCEPTION 'chat start exposed'; END IF;
   -- the attachment bucket is private and limited

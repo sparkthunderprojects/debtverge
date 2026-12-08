@@ -413,7 +413,19 @@ export function DebtVergeCaseProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (autoSelected.current || cases.length === 0) return;
     autoSelected.current = true;
-    if (!activeCaseId) setActiveCaseId(cases[0].id);
+    if (activeCaseId) return;
+    // A link from another app (?case=<id>) opens that client, if this person can see it.
+    let wanted: string | null = null;
+    try {
+      const q = new URLSearchParams(window.location.search).get("case");
+      if (q && /^[0-9a-f-]{36}$/i.test(q) && cases.some((c) => c.id === q)) {
+        wanted = q;
+        const u = new URL(window.location.href);
+        u.searchParams.delete("case");
+        window.history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+      }
+    } catch { /* fall back to the first client */ }
+    setActiveCaseId(wanted ?? cases[0].id);
   }, [cases, activeCaseId]);
 
   const selectedCase = cases.find((c) => c.id === activeCaseId) ?? null;

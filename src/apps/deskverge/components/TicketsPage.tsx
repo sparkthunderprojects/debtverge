@@ -4,6 +4,7 @@ import { EmptyState, Skeleton } from "@/core/ui";
 import { supabase } from "@/core/supabase";
 import { useAuth } from "@/core/auth";
 import { Attachments } from "./Attachments";
+import { DebtClientCard } from "./DebtClientCard";
 import { relativeTime, formatDateTime, downloadCSV } from "@/core/format";
 import {
   CHANNEL_LABEL, COMPLAINT_LABEL, PRIORITY_CLASS, PRIORITY_LABEL, TONE_CLASS, bulkUpdate, fillReply, followTicket, mergeTickets, replyToTicket, retryMail, saveView, setComplaint, setTicketCc, updateTicket,
@@ -16,7 +17,8 @@ export function StatusPill({ status }: { status: DeskStatus | undefined; fallbac
   return <span className={`chip ${TONE_CLASS[status.tone]}`}>{status.label}</span>;
 }
 
-export function TicketsPage({ filter, title, overview, onNew, onChanged, onViewSaved, refreshKey }: {
+export function TicketsPage({ filter, title, overview, onNew, onChanged, onViewSaved, refreshKey, openRequest }: {
+  openRequest?: string | null;
   filter: TicketFilter; title: string; overview: DeskOverview; onNew: () => void; onChanged: () => void; onViewSaved: () => void; refreshKey: number;
 }) {
   const [q, setQ] = useState("");
@@ -30,6 +32,7 @@ export function TicketsPage({ filter, title, overview, onNew, onChanged, onViewS
   useEffect(() => { const t = setTimeout(() => setDebounced(q), 300); return () => clearTimeout(t); }, [q]);
   useEffect(() => { setPage(0); setOpenId(null); setPicked([]); setExtra({}); }, [JSON.stringify(filter)]);
   useEffect(() => { setPage(0); setPicked([]); }, [debounced, JSON.stringify(extra)]);
+  useEffect(() => { if (openRequest) setOpenId(openRequest); }, [openRequest]);
   const full = useMemo(() => ({ ...filter, ...extra, q: debounced }), [filter, extra, debounced]);
   const { data, loading, error, reload } = useTickets(full, page);
   useEffect(() => { void reload(); }, [refreshKey, reload]);
@@ -318,6 +321,7 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
           {contact.company && <p className="text-slate-500">{contact.company}</p>}
           <p className="mt-1 text-xs text-slate-400">{contact.other_tickets} other ticket{contact.other_tickets === 1 ? "" : "s"}</p>
         </div>
+        <DebtClientCard ticketId={id} canEdit={can_edit} flagged={!!ticket.complaint} changedAt={ticket.updated_at} onChanged={() => { void reload(); onChanged(); }} />
         <Field label="Status">
           <select className="input" disabled={!can_edit} value={ticket.status_key} onChange={(e) => change({ status_key: e.target.value })}>
             {active.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
