@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Inbox, Search, Plus, ChevronLeft, ChevronRight, Lock, Send, Download, Bookmark, GitMerge, AlertCircle, Eye, EyeOff, Link2, BookOpen, Star } from "lucide-react";
 import { EmptyState, Skeleton } from "@/core/ui";
 import { supabase } from "@/core/supabase";
+import { useAuth } from "@/core/auth";
+import { Attachments } from "./Attachments";
 import { relativeTime, formatDateTime, downloadCSV } from "@/core/format";
 import {
   CHANNEL_LABEL, PRIORITY_CLASS, PRIORITY_LABEL, TONE_CLASS, bulkUpdate, fillReply, followTicket, mergeTickets, replyToTicket, retryMail, saveView, setTicketCc, updateTicket,
@@ -163,6 +165,7 @@ function TicketItem({ t, status, active, onOpen, selectable, checked, onCheck, d
 
 function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentName: string; onBack: () => void; onChanged: () => void }) {
   const { data, error, reload } = useTicket(id);
+  const { organizationId } = useAuth();
   const { groups, people } = useGroups();
   const { replies } = useDeskReplies();
   const [mergeNo, setMergeNo] = useState("");
@@ -357,6 +360,7 @@ function TicketView({ id, agentName, onBack, onChanged }: { id: string; agentNam
               onBlur={async () => { if (ccText === null) return; const list = ccText.split(/[,\s;]+/).map((x) => x.trim()).filter(Boolean); const e = await setTicketCc(id, list); if (e) setErr(e); else { setCcText(null); await reload(); } }} />
           </Field>
         )}
+        <Attachments ticketId={id} orgId={organizationId} canEdit={can_edit} onChanged={() => void reload()} />
         {data.portal_key && (
           <div>
             <p className="label">Customer link</p>
