@@ -1,0 +1,44 @@
+-- Creditor directory, bank-detail approval, and selling a debt on. Always rolls back.
+DO $$ DECLARE uid uuid; uid2 uuid; org uuid; cid uuid; debt uuid; d1 uuid; d2 uuid; bk uuid; aid uuid; j jsonb; n int;
+BEGIN
+  SELECT dc.organization_id, dc.id INTO org, cid FROM debt_cases dc WHERE dc.deleted_at IS NULL AND EXISTS (SELECT 1 FROM debt_creditors x WHERE x.case_id = dc.id) LIMIT 1;
+  SELECT ou.user_id INTO uid FROM organization_users ou JOIN rbac_roles r ON r.id = ou.role_id WHERE ou.organization_id = org AND r.name IN ('Admin','Team Manager','Operations Manager') ORDER BY ou.user_id LIMIT 1;
+  SELECT ou.user_id INTO uid2 FROM organization_users ou JOIN rbac_roles r ON r.id = ou.role_id WHERE ou.organization_id = org AND r.name IN ('Admin','Team Manager','Operations Manager') AND ou.user_id <> uid ORDER BY ou.user_id LIMIT 1;
+  SELECT id INTO debt FROM debt_creditors WHERE case_id = cid LIMIT 1;
+  PERFORM set_config('request.jwt.claim.sub', uid::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', uid, 'role','authenticated')::text, true);
+  d1 := dv_creditor_dir_save(NULL, '{"name":"Test Bank Plc","kind":"lender","postcode":"E1 6AN","phone":"020 7000 0000"}');
+  d2 := dv_creditor_dir_save(NULL, '{"name":"Test Debt Purchaser Ltd","kind":"debt_purchaser","town":"Leeds"}');
+  BEGIN PERFORM dv_creditor_dir_save(NULL, '{"name":"Dup","evil":"x"}'); RAISE EXCEPTION 'FAIL unknown field'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+  SELECT count(*) INTO n FROM dv_creditor_dir_search('test bank'); IF n <> 1 THEN RAISE EXCEPTION 'FAIL search %', n; END IF;
+  PERFORM dv_creditor_contact_save(d1, NULL, 'Sam Jones', 'Collections', NULL, '020 7000 1111', 'sam@example.com', NULL);
+  BEGIN PERFORM dv_creditor_bank_request(d1, 'Test Bank', NULL, '112233', '12345678', NULL, false, 'spoke to X at the number we hold'); RAISE EXCEPTION 'FAIL callback not required'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+  BEGIN PERFORM dv_creditor_bank_request(d1, 'Test Bank', NULL, '1122', '12345678', NULL, true, 'spoke to X at the number we hold'); RAISE EXCEPTION 'FAIL bad sort code'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+  bk := dv_creditor_bank_request(d1, 'Test Bank', 'Test', '11-22-33', '12345678', 'ref', true, 'spoke to Sam at the main number on 11 Dec');
+  BEGIN PERFORM dv_creditor_bank_decide(bk, true); RAISE EXCEPTION 'FAIL self-approval'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  j := dv_creditor_dir_get(d1);
+  IF j::text LIKE '%12345678%' OR j::text LIKE '%112233%' THEN RAISE EXCEPTION 'FAIL bank details leaked in get'; END IF;
+  IF uid2 IS NOT NULL THEN
+    PERFORM set_config('request.jwt.claim.sub', uid2::text, true);
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', uid2, 'role','authenticated')::text, true);
+    PERFORM dv_creditor_bank_decide(bk, true);
+    IF (SELECT status FROM creditor_bank_accounts WHERE id = bk) <> 'approved' THEN RAISE EXCEPTION 'FAIL approve'; END IF;
+    j := dv_creditor_bank_reveal(bk); IF j->>'account_number' <> '12345678' OR j->>'sort_code' <> '11-22-33' THEN RAISE EXCEPTION 'FAIL reveal'; END IF;
+    SELECT count(*) INTO n FROM creditor_bank_access_log WHERE bank_account_id = bk; IF n <> 1 THEN RAISE EXCEPTION 'FAIL access log'; END IF;
+    PERFORM set_config('request.jwt.claim.sub', uid::text, true);
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', uid, 'role','authenticated')::text, true);
+  END IF;
+  PERFORM dv_debt_link_directory(debt, d1, NULL);
+  BEGIN PERFORM dv_debt_reassign(debt, d1, current_date, NULL, NULL, NULL); RAISE EXCEPTION 'FAIL same holder'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+  BEGIN PERFORM dv_debt_reassign(debt, d2, current_date + 2, NULL, NULL, NULL); RAISE EXCEPTION 'FAIL future date'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+  aid := dv_debt_reassign(debt, d2, current_date - 1, current_date, 'NEWREF-1', 'sold in a portfolio');
+  IF (SELECT directory_id FROM debt_creditors WHERE id = debt) <> d2 OR (SELECT account_reference FROM debt_creditors WHERE id = debt) <> 'NEWREF-1' THEN RAISE EXCEPTION 'FAIL moved'; END IF;
+  IF (SELECT original_creditor_name FROM debt_creditors WHERE id = debt) <> 'Test Bank Plc' THEN RAISE EXCEPTION 'FAIL original name'; END IF;
+  SELECT count(*) INTO n FROM dv_debt_history(debt); IF n <> 1 THEN RAISE EXCEPTION 'FAIL history %', n; END IF;
+  SELECT count(*) INTO n FROM case_tasks WHERE auto_key LIKE 'assign:' || aid || ':%'; IF n <> 2 THEN RAISE EXCEPTION 'FAIL tasks %', n; END IF;
+  PERFORM set_config('request.jwt.claim.sub', gen_random_uuid()::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role','authenticated')::text, true);
+  BEGIN PERFORM dv_creditor_dir_search('test'); RAISE EXCEPTION 'FAIL outsider search'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  BEGIN PERFORM dv_debt_reassign(debt, d1, current_date, NULL, NULL, NULL); RAISE EXCEPTION 'FAIL outsider reassign'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  RAISE EXCEPTION 'PASS (rolled back)';
+END $$;

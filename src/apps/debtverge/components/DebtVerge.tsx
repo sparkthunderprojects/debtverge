@@ -64,6 +64,8 @@ import { HomeScreen } from "@/apps/debtverge/components/HomeScreen";
 import { TeamScreen, AssigneeControl } from "@/apps/debtverge/components/TeamScreen";
 import { useAuth } from "@/core/auth";
 import { DiaryTab } from "./debt/DiaryTab";
+import { CreditorDrawer } from "./debt/CreditorDrawer";
+import { useHolderSummary, DEBT_STATUSES } from "@/apps/debtverge/lib/creditor-directory-hooks";
 import { NotesTab } from "./debt/NotesTab";
 import { ClientBookScreen } from "./ClientBookScreen";
 import { PaymentSuiteScreen } from "./PaymentSuiteScreen";
@@ -2241,6 +2243,9 @@ function CreditorLedgerTab({ caseId, caseData }: { caseId: string | null; caseDa
   const [frozenRates, setFrozenRates] = useState<Record<string, number>>({});
   const [editingRate, setEditingRate] = useState<string | null>(null);
   const [customRate, setCustomRate] = useState("");
+  const [drawerDebt, setDrawerDebt] = useState<string | null>(null);
+  const [holderBump, setHolderBump] = useState(0);
+  const holders = useHolderSummary(caseId, holderBump);
 
   // Form state
   const [creditorName, setCreditorName] = useState("");
@@ -2458,6 +2463,15 @@ function CreditorLedgerTab({ caseId, caseData }: { caseId: string | null; caseDa
                           <div>
                             <p className="font-medium text-slate-800 dark:text-slate-100">{c.creditor_name}</p>
                             {c.account_reference && <p className="text-[10px] text-slate-400">Ref: {c.account_reference}</p>}
+                            {(() => {
+                              const st = (c as unknown as { status?: string }).status ?? "active";
+                              const h = holders[c.id];
+                              const flags: string[] = [];
+                              if (st !== "active") flags.push(DEBT_STATUSES.find(([k]) => k === st)?.[1] ?? st);
+                              if (!h?.directory_id) flags.push("No creditor record");
+                              else { if (!h.has_address) flags.push("No address"); if (!h.has_contact) flags.push("No contact"); if (h.bank_status !== "approved") flags.push(h.bank_status === "pending" ? "Bank details waiting" : "No bank details"); }
+                              return flags.length > 0 ? <p className="mt-0.5 text-[10px] text-amber-700 dark:text-amber-400">{flags.join(" · ")}</p> : null;
+                            })()}
                           </div>
                         </div>
                       </td>
@@ -2514,6 +2528,7 @@ function CreditorLedgerTab({ caseId, caseData }: { caseId: string | null; caseDa
                       </td>
                       <td className="px-4 py-3 text-right text-slate-500 dark:text-slate-400">{c.settlement_offer ? formatCurrency(c.settlement_offer) : "—"}</td>
                       <td className="px-4 py-3 text-right">
+                        <button onClick={() => setDrawerDebt(c.id)} className="mr-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800">Details</button>
                         <button onClick={() => handleDelete(c.id, c.current_balance)} className="rounded-lg p-1.5 text-slate-300 opacity-0 transition-opacity hover:bg-rose-50 hover:text-rose-500 group-hover:opacity-100 dark:hover:bg-rose-500/10">
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -2534,6 +2549,7 @@ function CreditorLedgerTab({ caseId, caseData }: { caseId: string | null; caseDa
             </table>
           </div>
       )}
+      {drawerDebt && <CreditorDrawer debtId={drawerDebt} onClose={() => setDrawerDebt(null)} onChanged={() => { reload(); setHolderBump((b) => b + 1); }} />}
     </div>
   );
 }
