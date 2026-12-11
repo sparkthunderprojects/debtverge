@@ -117,7 +117,7 @@ function AdvisorHome({ data, userId, onOpenCase }: { data: HomeData; userId: str
         <Tile icon={<Users className="h-4 w-4" />} label="My open cases" value={open.length} />
         <Tile icon={<AlertTriangle className="h-4 w-4" />} label="Overdue payments" value={overdue.length} tone={overdue.length ? "rose" : "slate"} />
         <Tile icon={<CalendarClock className="h-4 w-4" />} label="Tasks due" value={tasksDue.length} tone={tasksDue.length ? "amber" : "slate"} sub="Overdue or due today" />
-        <Tile icon={<Inbox className="h-4 w-4" />} label="New referrals" value={data.pendingReferrals} tone={data.pendingReferrals ? "emerald" : "slate"} sub="Open the inbox icon in the case list" />
+        <Tile icon={<Inbox className="h-4 w-4" />} label="New referrals" value={data.pendingReferrals} tone={data.pendingReferrals ? "emerald" : "slate"} sub="Open the Inbox icons in the left menu" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Needs action today" count={overdue.length + soon.length + tasksDue.length} empty="Nothing urgent. Payments and tasks are on track.">
