@@ -109,6 +109,13 @@ function ComplaintCard({ c, isManager, showOpenCase, onOpenCase, busy, run }: { 
           {d.stage && <p className="text-[11px] font-semibold text-amber-600">{d.stage}</p>}
         </div>
       )}
+      {c.fos_deadline && !c.referred_to_fos && (() => {
+        const end = new Date(c.fos_deadline + "T00:00:00"); const today = new Date(); today.setHours(0, 0, 0, 0);
+        const left = Math.round((end.getTime() - today.getTime()) / 86400000);
+        return <p className={`mt-1 text-[11px] ${left < 0 ? "text-slate-400" : left <= 30 ? "font-semibold text-amber-600" : "text-slate-500"}`}>
+          {left < 0 ? `Ombudsman window closed on ${fmt(end)}` : `Client can take this to the Financial Ombudsman until ${fmt(end)} (${left} day${left === 1 ? "" : "s"} left)`}
+        </p>;
+      })()}
       {c.outcome && <p className="mt-1 text-[11px] text-slate-500">Outcome: {OUTCOME_LABEL[c.outcome] ?? c.outcome}{c.root_cause ? ` · ${ROOT_CAUSE_LABEL[c.root_cause]}` : ""}{c.fault ? ` · fault: ${FAULT_LABEL[c.fault]}` : ""}{c.redress_amount ? ` · redress ${formatCurrency(c.redress_amount, "GBP")}` : ""}</p>}
       <div className="mt-1 flex items-center gap-3">
         {showOpenCase && c.case_id && onOpenCase && <button onClick={() => onOpenCase(c.case_id!)} className="text-[11px] font-semibold text-emerald-700 hover:underline">Open case</button>}

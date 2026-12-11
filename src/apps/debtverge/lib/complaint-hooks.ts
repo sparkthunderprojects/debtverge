@@ -6,7 +6,7 @@ export interface Complaint {
   summary: string; vulnerable: boolean; status: "open" | "acknowledged" | "investigating" | "final_response" | "closed";
   acknowledged_on: string | null; final_response_on: string | null; outcome: string | null; redress_amount: number | null; referred_to_fos: boolean;
   root_cause: string | null; fault: string | null; outcome_reasoning: string | null; final_response_ref: string | null;
-  adjustments_confirmed: boolean; priority: "normal" | "high"; assigned_to: string | null; ack_outbox_id: string | null;
+  adjustments_confirmed: boolean; fos_deadline: string | null; priority: "normal" | "high"; assigned_to: string | null; ack_outbox_id: string | null;
 }
 export const ROOT_CAUSE_LABEL: Record<string, string> = { fee_dispute: "Fee dispute", missed_payment_handling: "Missed payment handling", creditor_contact: "Creditor contact", advice_quality: "Advice quality", communication: "Communication", data_error: "Data error", delay: "Delay", other: "Other" };
 export const FAULT_LABEL: Record<string, string> = { firm: "Our firm", creditor: "Creditor", client: "Client", third_party: "Third party", none: "No fault found" };

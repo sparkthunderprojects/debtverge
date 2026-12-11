@@ -14344,3 +14344,6 @@ DO $g$ DECLARE f text; BEGIN
     EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO authenticated', f);
   END LOOP;
 END $g$;
+
+-- Complaints: six-month Financial Ombudsman window (generated from the final response date)
+ALTER TABLE public.complaints ADD COLUMN IF NOT EXISTS fos_deadline date GENERATED ALWAYS AS (((final_response_on::timestamp + interval '6 months')::date)) STORED;
