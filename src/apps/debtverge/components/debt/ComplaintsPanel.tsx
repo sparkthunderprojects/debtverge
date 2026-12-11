@@ -7,6 +7,7 @@ import {
   CATEGORY_LABEL, STATUS_LABEL, ROOT_CAUSE_LABEL, FAULT_LABEL, OUTCOME_LABEL, type Complaint, type ComplaintDetail, type ComplaintsMi,
 } from "../../lib/complaint-hooks";
 import { useTeam, memberLabel } from "../../lib/team-hooks";
+import { ComplaintLetter } from "./ComplaintLetter";
 
 const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const fmtTime = (s: string) => new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -160,6 +161,7 @@ function ComplaintCard({ c, isManager, showOpenCase, onOpenCase, busy, run }: { 
           {c.status === "final_response" && <button disabled={busy} onClick={() => run(() => updateComplaint(c.id, { status: "closed" }))} className="btn text-xs">Close</button>}
           {!c.referred_to_fos && <button disabled={busy} onClick={() => run(() => updateComplaint(c.id, { status: c.status, note: "Referred to FOS", fos: true }))} className="text-[11px] text-slate-500 hover:text-slate-800">Referred to FOS</button>}
           <Reassign complaint={c} run={run} busy={busy} />
+          <ComplaintLetter c={c} />
         </div>
       )}
       {isManager && responding && c.status !== "closed" && c.status !== "final_response" && <FinalResponseForm c={c} busy={busy} onSubmit={(u) => run(async () => { await updateComplaint(c.id, u); setResponding(false); })} />}

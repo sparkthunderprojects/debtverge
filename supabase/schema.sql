@@ -14448,3 +14448,8 @@ $$;
 
 REVOKE ALL ON FUNCTION public.dv_breathing_space_start(uuid,text,date,text,text), public.dv_breathing_space_set_end(uuid,date), public.dv_breathing_space_end(uuid,text,text,date), public.dv_breathing_space_for_case(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.dv_breathing_space_start(uuid,text,date,text,text), public.dv_breathing_space_set_end(uuid,date), public.dv_breathing_space_end(uuid,text,text,date), public.dv_breathing_space_for_case(uuid) TO authenticated;
+
+-- England and Wales bank holidays 2029-2031
+INSERT INTO public.dv_bank_holidays (day, name) VALUES
+ ('2029-01-01','New Year''s Day'),('2029-03-30','Good Friday'),('2029-04-02','Easter Monday'),('2029-05-07','Early May bank holiday'),('2029-05-28','Spring bank holiday'),('2029-08-27','Summer bank holiday'),('2029-12-25','Christmas Day'),('2029-12-26','Boxing Day'),('2030-01-01','New Year''s Day'),('2030-04-19','Good Friday'),('2030-04-22','Easter Monday'),('2030-05-06','Early May bank holiday'),('2030-05-27','Spring bank holiday'),('2030-08-26','Summer bank holiday'),('2030-12-25','Christmas Day'),('2030-12-26','Boxing Day'),('2031-01-01','New Year''s Day'),('2031-04-11','Good Friday'),('2031-04-14','Easter Monday'),('2031-05-05','Early May bank holiday'),('2031-05-26','Spring bank holiday'),('2031-08-25','Summer bank holiday'),('2031-12-25','Christmas Day'),('2031-12-26','Boxing Day')
+ON CONFLICT DO NOTHING;

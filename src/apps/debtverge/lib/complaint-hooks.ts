@@ -38,6 +38,9 @@ export function deadlines(c: Complaint) {
   };
 }
 
+export const COMPLAINTS_CHANGED = "dv-complaints-changed";
+export const announceComplaintsChanged = () => window.dispatchEvent(new Event(COMPLAINTS_CHANGED));
+
 export function useComplaints(caseId?: string | null) {
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,12 +52,14 @@ export function useComplaints(caseId?: string | null) {
     setLoading(false);
   }, [caseId]);
   useEffect(() => { reload(); }, [reload]);
+  useEffect(() => { window.addEventListener(COMPLAINTS_CHANGED, reload); return () => window.removeEventListener(COMPLAINTS_CHANGED, reload); }, [reload]);
   return { complaints, loading, reload };
 }
 
 export async function logComplaint(p: { caseId: string | null; complainant: string; summary: string; category: string; channel: string; vulnerable: boolean; sourceCommId?: string | null; received?: string | null }) {
   const { error } = await supabase.rpc("dv_log_complaint", { p_case: p.caseId, p_complainant: p.complainant, p_summary: p.summary, p_category: p.category, p_channel: p.channel, p_received: p.received ?? null, p_vulnerable: p.vulnerable, p_source_comm: p.sourceCommId ?? null });
   if (error) throw new Error(error.message);
+  announceComplaintsChanged();
 }
 export interface ComplaintUpdate {
   status: Complaint["status"]; outcome?: string | null; note?: string | null; fos?: boolean | null; reasoning?: string | null;
