@@ -214,11 +214,6 @@ export function SoftphoneDrawer({ onOpenCase }: { onOpenCase?: (caseId: string) 
           <div className="mt-3 flex gap-2"><button onClick={sp.answer} className="btn btn-primary flex-1"><PhoneCall className="h-4 w-4" /> Answer</button><button onClick={sp.decline} className="btn btn-secondary flex-1"><PhoneOff className="h-4 w-4" /> Decline</button></div>
         </div>
       )}
-      {!sp.open && (
-        <button onClick={() => sp.setOpen(true)} className="fixed bottom-4 left-4 z-[60] flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold shadow-lg hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800" aria-label="Open phone">
-          <span className={`h-2.5 w-2.5 rounded-full ${dot}`} />{live && live.stage !== "ended" ? "On a call" : "Phone"}{nWrap + nUn > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[10px] text-white">{nWrap + nUn}</span>}
-        </button>
-      )}
       {sp.open && (
         <aside className="fixed inset-y-0 right-0 z-[65] flex w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" aria-label="Phone">
           <header className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
