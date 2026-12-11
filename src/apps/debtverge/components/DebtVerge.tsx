@@ -119,6 +119,7 @@ import { SoftphoneProvider } from "@/apps/debtverge/lib/softphone";
 import { IncomeCalcButton } from "@/apps/debtverge/components/income-calc/IncomeCalcButton";
 import { KnowledgeAssistantDrawer } from "@/apps/debtverge/components/knowledge/KnowledgeAssistantDrawer";
 import { DebtVergeNav } from "@/apps/debtverge/components/DebtVergeNav";
+import { DebtVergeRail } from "@/apps/debtverge/components/DebtVergeRail";
 
 type Tab = PipelineTab;
 
@@ -406,7 +407,20 @@ export function DebtVergeWorkspace({
 
   return (
     <SoftphoneProvider enabled={hasPhone} userId={authUser?.id ?? null}>
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="flex h-full overflow-hidden">
+      <DebtVergeRail
+        appName={standaloneAppName}
+        active={selectedCase ? null : showTeam ? "team" : extraScreen ?? "home"}
+        showTeam={dvRole !== "advisor"}
+        showCompliance={hasCompliance}
+        onHome={() => { setActiveCaseId(null); setShowTeam(false); setShowNewCase(false); setExtraScreen(null); }}
+        onTeam={() => { setActiveCaseId(null); setShowTeam(true); setShowNewCase(false); setExtraScreen(null); }}
+        onScreen={(sc) => { setActiveCaseId(null); setShowTeam(false); setShowNewCase(false); setExtraScreen(sc); }}
+        onNewCase={() => setShowNewCase(true)}
+        onOpenCase={(id) => { setShowTeam(false); setExtraScreen(null); setShowNewCase(false); setActiveCaseId(id); }}
+        onReferralAccepted={async (id) => { await reload(); setShowTeam(false); setExtraScreen(null); setActiveCaseId(id); }}
+      />
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
       <DebtVergeNav
         appName={standaloneAppName}
         onOpenCase={(id) => { setShowTeam(false); setExtraScreen(null); setShowNewCase(false); setActiveCaseId(id); }}
@@ -415,182 +429,6 @@ export function DebtVergeWorkspace({
         showCompliance={hasCompliance}
       />
       <div className="flex min-h-0 flex-1 gap-4 p-4">
-      {/* Case List Sidebar (collapsible) */}
-      {!listOpen && (
-        <div className="panel flex w-12 shrink-0 flex-col items-center gap-2 py-3">
-          <button onClick={toggleList} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" title="Show case list" aria-label="Show case list"><PanelLeftOpen className="h-4 w-4" /></button>
-          <button onClick={() => { setActiveCaseId(null); setShowTeam(false); setExtraScreen(null); }} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" title="Home" aria-label="Home"><LayoutDashboard className="h-4 w-4" /></button>
-          {dvRole !== "advisor" && <button onClick={() => { setActiveCaseId(null); setShowTeam(true); setExtraScreen(null); }} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" title="Team" aria-label="Team"><Users className="h-4 w-4" /></button>}
-          <button onClick={() => setShowNewCase(true)} className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700" title="New Case" aria-label="New case"><Plus className="h-4 w-4" /></button>
-        </div>
-      )}
-      <div className={`${listOpen ? "flex" : "hidden"} w-64 shrink-0 flex-col sm:w-72`}>
-        <div className="panel flex min-h-0 flex-1 flex-col p-3">
-          <div className="mb-3 flex items-center justify-between">
-            <button onClick={toggleList} className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" title="Hide case list" aria-label="Hide case list"><PanelLeftClose className="h-4 w-4" /></button>
-            <button onClick={() => { setActiveCaseId(null); setShowTeam(false); setExtraScreen(null); }} className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-bold transition-colors ${!selectedCase && !showTeam ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300" : "text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-700"}`} title="Home">
-              <LayoutDashboard className="h-4 w-4" /> Home
-            </button>
-            <div className="flex items-center gap-1.5">
-              {dvRole !== "advisor" && (
-                <button onClick={() => { setActiveCaseId(null); setShowTeam(true); setExtraScreen(null); }} className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${showTeam && !selectedCase ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"}`} title="Team">
-                  <Users className="h-4 w-4" />
-                </button>
-              )}
-              <ChangeRequestsButton onOpenCase={(id) => setActiveCaseId(id)} />
-              <ReferralsButton onAccepted={async (id) => { await reload(); setActiveCaseId(id); }} />
-              <button onClick={() => setShowNewCase(true)} className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white transition-colors hover:bg-emerald-700" title="New Case">
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          {canViewAs && (
-            <div className="mb-2 rounded-lg bg-amber-50 p-1.5 dark:bg-amber-500/10" title="Preview what each role sees. Your real permissions still apply in the database.">
-              <p className="mb-1 px-1 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">View as</p>
-              <div className="flex gap-1">
-                {([["advisor", "Advisor"], ["team_manager", "Manager"], ["operations_manager", "Ops"]] as const).map(([r, label]) => {
-                  const active = (viewAs ?? (realDvRole === "admin" ? "advisor" : realDvRole)) === r;
-                  return (
-                    <button key={r} onClick={() => { setViewAs(r); setShowTeam(false); setExtraScreen(null); }} className={`flex-1 rounded-md px-1.5 py-1 text-[11px] font-bold transition-all ${active ? "bg-amber-500 text-white shadow-sm" : "text-amber-800 hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-500/20"}`}>{label}</button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Workspace View Toggle — DMP / IVA / All */}
-          <div className="mb-2 flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-            {(canToggleView
-              ? (licensedModes.length > 1 ? licensedModes : [])
-              : ([AGENT_ROLE_META[agentRole].defaultView] as WorkspaceViewMode[])
-            ).map((vm) => (
-              <button
-                key={vm}
-                onClick={() => setViewMode(vm)}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-bold transition-all ${
-                  viewMode === vm
-                    ? `${WORKSPACE_VIEW_META[vm].color} text-white shadow-sm`
-                    : "text-slate-500 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-700"
-                }`}
-              >
-                {vm === "dmp" && <LayoutDashboard className="h-3 w-3" />}
-                {vm === "iva" && <Scale className="h-3 w-3" />}
-                {vm === "all" && <Layers className="h-3 w-3" />}
-                {WORKSPACE_VIEW_META[vm].label}
-              </button>
-            ))}
-          </div>
-
-          {viewMode === "iva" ? (
-            <div className="mb-2 flex flex-wrap gap-1">
-              {([
-                { key: "all_iva", label: "All IVA" },
-                { key: "proposal_draft", label: "Proposals in Draft" },
-                { key: "meeting_called", label: "Meeting of Creditors" },
-                { key: "active_supervision", label: "Active Supervision" },
-                { key: "breach_notice", label: "In Breach / Transfer" },
-              ] as const).map((stage) => (
-                <button
-                  key={stage.key}
-                  onClick={() => setIvaStageFilter(stage.key)}
-                  className={`rounded-full px-2 py-1 text-[10px] font-bold transition-all ${
-                    ivaStageFilter === stage.key
-                      ? "bg-violet-600 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-400"
-                  }`}
-                >
-                  {stage.label}
-                </button>
-              ))}
-            </div>
-          ) : viewMode === "draft" ? (
-            <div className="mb-2 flex flex-wrap gap-1">
-              {([
-                { key: "all_draft", label: "All Drafts" },
-                { key: "proposal_drafting", label: "1. Proposal Drafting" },
-                { key: "notice_issued", label: "2. Notice Issued" },
-                { key: "moc_voting", label: "3. MOC Voting Open" },
-                { key: "approved_handover", label: "4. Approved / Handover" },
-              ] as const).map((stage) => (
-                <button
-                  key={stage.key}
-                  onClick={() => setDraftStageFilter(stage.key)}
-                  className={`rounded-full px-2 py-1 text-[10px] font-bold transition-all ${
-                    draftStageFilter === stage.key
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-400"
-                  }`}
-                >
-                  {stage.label}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input mb-2 text-xs">
-              <option value="all">All Statuses</option>
-              {Object.entries(STATUS_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-            </select>
-          )}
-
-          <div className="min-h-0 flex-1 overflow-y-auto space-y-1.5">
-            {loading ? (
-              <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-16 rounded-lg" />)}</div>
-            ) : filteredCases.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-slate-400">
-                <Users className="mb-2 h-8 w-8 opacity-40" />
-                <p className="text-xs">No cases found</p>
-              </div>
-            ) : (
-              filteredCases.map((c) => {
-                const meta = STATUS_META[c.status];
-                const isActive = activeCaseId === c.id;
-                const ivaStatus = deriveIVAStatus(c);
-                const ivaMeta = ivaStatus ? IVA_STATUS_META[ivaStatus] : null;
-                const isIVACase = c.plan_type === "iva";
-                return (
-                  <button
-                    key={c.id}
-                    onClick={() => { setShowTeam(false); setExtraScreen(null); setActiveCaseId(c.id); }}
-                    className={`group w-full rounded-xl border p-2.5 text-left transition-all ${
-                      isActive
-                        ? isIVACase
-                          ? "border-violet-500/50 bg-violet-50 dark:border-violet-500/30 dark:bg-violet-500/10"
-                          : "border-emerald-500/50 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10"
-                        : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className={`truncate text-xs font-bold ${isActive ? (isIVACase ? "text-violet-700 dark:text-violet-300" : "text-emerald-700 dark:text-emerald-300") : "text-slate-700 dark:text-slate-200"}`}>{c.case_number}</span>
-                      {ivaMeta ? (
-                        <span className={`flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${ivaMeta.color}`}>{ivaMeta.label}</span>
-                      ) : (
-                        <span className={`flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${meta.color}`}>{meta.icon}{meta.label.split(" ")[0]}</span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 truncate text-sm font-medium text-slate-800 dark:text-slate-100">{c.debtor_name}</p>
-                    <div className="mt-1 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{formatCurrency(c.total_debt, "GBP", { compact: true })}</span>
-                      <span className={`text-[10px] font-medium ${isIVACase ? "text-violet-500 dark:text-violet-400" : "text-emerald-500 dark:text-emerald-400"}`}>{isIVACase ? "IVA" : c.plan_type.toUpperCase()}</span>
-                    </div>
-                    {c.next_due_date && (() => {
-                      const days = Math.round((new Date(c.next_due_date).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
-                      const overdue = days < 0;
-                      return (
-                        <div className={`mt-1 flex items-center gap-1 text-[10px] font-medium ${overdue ? "text-rose-600 dark:text-rose-400" : days <= 7 ? "text-amber-600 dark:text-amber-400" : "text-slate-400"}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${overdue ? "bg-rose-500" : days <= 7 ? "bg-amber-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                          {overdue ? `Payment ${Math.abs(days)}d overdue` : days === 0 ? "Payment due today" : `Next payment in ${days}d`}
-                        </div>
-                      );
-                    })()}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-      </div>
-
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         {/* Case header: identity on the left, three everyday actions and one menu on the right */}
@@ -872,6 +710,7 @@ export function DebtVergeWorkspace({
           </>
           )}
         </div>
+      </div>
       </div>
 
       <KnowledgeAssistantDrawer
