@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Search, Plus, ShieldCheck, Eye, Repeat } from "lucide-react";
 import {
   DEBT_STATUSES, DIR_KINDS, decideBank, linkDebt, loadDebt, reassignDebt, requestBank, revealBank, saveContact, saveDirectory, searchDirectory, updateDebtFields,
@@ -98,9 +99,9 @@ export function CreditorDrawer({ debtId, onClose, onChanged }: { debtId: string;
   const di = dir.data;
   const tabs: [Tab, string][] = [["debt", "Debt"], ["creditor", "Creditor"], ["contacts", "Contacts"], ["bank", "Bank details"], ["history", "History"]];
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
-      <aside className="flex h-full w-full max-w-2xl flex-col bg-white shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Creditor details">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex justify-end bg-black/40" onClick={onClose}>
+      <aside className="relative flex h-full w-full max-w-2xl flex-col bg-white shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Creditor details">
         <header className="flex items-start justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-700">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold">{debt.creditor_name}</h2>
@@ -281,6 +282,7 @@ export function CreditorDrawer({ debtId, onClose, onChanged }: { debtId: string;
           </div>
         )}
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }
