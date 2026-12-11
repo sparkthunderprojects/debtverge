@@ -14433,7 +14433,7 @@ BEGIN
   IF b.status <> 'active' THEN RAISE EXCEPTION 'this breathing space has already ended' USING ERRCODE = '22023'; END IF;
   IF p_reason NOT IN ('expired','completed','cancelled_by_adviser','cancelled_by_creditor','client_breach','treatment_ended','entered_solution','other') THEN RAISE EXCEPTION 'choose why it ended' USING ERRCODE = '22023'; END IF;
   IF p_reason = 'other' AND (p_note IS NULL OR length(btrim(p_note)) < 5) THEN RAISE EXCEPTION 'say why it ended' USING ERRCODE = '22023'; END IF;
-  IF d < b.starts_on OR d > current_date THEN RAISE EXCEPTION 'the end date must be between the start date and today' USING ERRCODE = '22023'; END IF;
+  IF d < b.registered_on OR d > current_date THEN RAISE EXCEPTION 'the end date must be between the registration date and today' USING ERRCODE = '22023'; END IF;
   UPDATE case_breathing_space SET status = 'ended', ended_on = d, end_reason = p_reason, end_note = left(nullif(btrim(coalesce(p_note,'')),''),1000), ended_by = auth.uid() WHERE id = p_id;
   UPDATE case_tasks SET status = 'cancelled' WHERE case_id = b.case_id AND left(auto_key, length('bs:' || p_id || ':')) = 'bs:' || p_id || ':' AND status = 'open' AND auto_key NOT LIKE '%:notify';
 END $function$;
