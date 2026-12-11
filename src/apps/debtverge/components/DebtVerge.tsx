@@ -119,6 +119,7 @@ import { SoftphoneProvider } from "@/apps/debtverge/lib/softphone";
 import { IncomeCalcButton } from "@/apps/debtverge/components/income-calc/IncomeCalcButton";
 import { KnowledgeAssistantDrawer } from "@/apps/debtverge/components/knowledge/KnowledgeAssistantDrawer";
 import { DebtVergeNav } from "@/apps/debtverge/components/DebtVergeNav";
+import { BreathingSpaceBar } from "@/apps/debtverge/components/debt/BreathingSpaceBar";
 import { DebtVergeRail } from "@/apps/debtverge/components/DebtVergeRail";
 
 type Tab = PipelineTab;
@@ -514,6 +515,7 @@ export function DebtVergeWorkspace({
           )}
         </div>
 
+        {selectedCase && activeCaseId && <BreathingSpaceBar caseId={activeCaseId} />}
         {selectedCase && (
           <CaseNextAction caseData={selectedCase} onSendLink={() => setShowPaymentLink(true)} onGoTab={(t) => setActiveTab(t as Tab)} />
         )}
