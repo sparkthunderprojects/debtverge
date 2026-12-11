@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { Bell } from "lucide-react";
+import { Bell, Sparkles } from "lucide-react";
 import { useTheme } from "@/core/theme";
 import { supabase } from "@/core/supabase";
 import { ClientSearch } from "@/apps/debtverge/components/ClientSearch";
@@ -10,9 +10,10 @@ export interface DebtVergeNavProps {
   screen?: "clients" | "payments" | "compliance" | null;
   onOpenScreen?: (screen: "clients" | "payments" | "compliance") => void;
   showCompliance?: boolean;
+  onAskAI?: () => void;
 }
 
-export function DebtVergeNav({ appName, showCompliance, onOpenCase, screen, onOpenScreen }: DebtVergeNavProps) {
+export function DebtVergeNav({ onAskAI, onOpenCase }: DebtVergeNavProps) {
   const { theme } = useTheme();
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifCount, setNotifCount] = useState(0);
@@ -52,6 +53,7 @@ export function DebtVergeNav({ appName, showCompliance, onOpenCase, screen, onOp
       {onOpenCase && <ClientSearch onOpenCase={onOpenCase} />}
 
       <div className="flex items-center gap-1">
+        {onAskAI && <button onClick={onAskAI} className="btn btn-secondary px-2.5 py-1.5 text-xs" title="Ask AI"><Sparkles className="h-3.5 w-3.5" /> Ask AI</button>}
         <div className="relative">
           <button
             onClick={() => { setNotifOpen((o) => !o); }}

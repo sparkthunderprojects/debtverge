@@ -427,12 +427,13 @@ export function DebtVergeWorkspace({
         screen={selectedCase ? null : extraScreen}
         onOpenScreen={(sc) => { setActiveCaseId(null); setShowTeam(false); setShowNewCase(false); setExtraScreen(sc); }}
         showCompliance={hasCompliance}
+        onAskAI={selectedCase ? undefined : () => setShowAIAssistant(true)}
       />
       <div className="flex min-h-0 flex-1 gap-4 p-4">
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         {/* Case header: identity on the left, three everyday actions and one menu on the right */}
-        <div className="sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur dark:border-slate-700 dark:bg-slate-800/95">
+        <div className={`${selectedCase ? "" : "hidden "}sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur dark:border-slate-700 dark:bg-slate-800/95`}>
           {selectedCase ? (
             <>
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${standaloneAppName === "IVAVerge" ? "from-violet-600 to-violet-800" : standaloneAppName === "DraftVerge" ? "from-blue-600 to-blue-800" : "from-slate-700 to-slate-900"} text-white shadow-md`}>
@@ -528,7 +529,7 @@ export function DebtVergeWorkspace({
         )}
 
         {/* Tabs: everyday tabs in the bar, the rest under "More" */}
-        {(() => {
+        {selectedCase && (() => {
           const PRIMARY: Tab[] = ["dashboard", "diary", "notes", "documents", "messages", "profile", "intake", "ledger", "payment_schedule", "communications", "calls", "vulnerability"];
           const primary = tabsToShow.filter((t) => PRIMARY.includes(t));
           const more = tabsToShow.filter((t) => !PRIMARY.includes(t));
