@@ -65,6 +65,8 @@ import { TeamScreen, AssigneeControl } from "@/apps/debtverge/components/TeamScr
 import { useAuth } from "@/core/auth";
 import { DiaryTab } from "./debt/DiaryTab";
 import { CreditorDrawer } from "./debt/CreditorDrawer";
+import { PlanChangeForm, PlanHistory } from "./debt/PlanChangePanel";
+import { changePaymentPlan, useOpenReviews } from "@/apps/debtverge/lib/appointment-hooks";
 import { useHolderSummary, DEBT_STATUSES } from "@/apps/debtverge/lib/creditor-directory-hooks";
 import { NotesTab } from "./debt/NotesTab";
 import { ClientBookScreen } from "./ClientBookScreen";
@@ -4386,6 +4388,11 @@ function PaymentScheduleTab({ caseId, caseData }: { caseId: string | null; caseD
   const [showGracePeriod, setShowGracePeriod] = useState(false);
   const [editingTxn, setEditingTxn] = useState<PaymentTransaction | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [existing, setExisting] = useState<PaymentSchedule | null>(null);
+  const [confirmChange, setConfirmChange] = useState<null | "save" | "generate">(null);
+  const [historyBump, setHistoryBump] = useState(0);
+  const openReviews = useOpenReviews(false);
+  const reviewWaiting = openReviews.rows.find((r) => r.case_id === caseId && r.status === "call_needed") ?? null;
 
   const monthlyDisposable = caseData?.monthly_disposable_income ?? 0;
   const computedInstallment = frequencyToInstallment(monthlyDisposable, frequency);
@@ -4395,6 +4402,7 @@ function PaymentScheduleTab({ caseId, caseData }: { caseId: string | null; caseD
     if (!caseId || scheduleLoaded) return;
     getPaymentSchedule(caseId).then((sched) => {
       if (sched) {
+        setExisting(sched);
         setFrequency(sched.frequency);
         setPaymentDay(sched.preferredPaymentDay);
         setInstallment(sched.installmentAmount);
@@ -4411,6 +4419,8 @@ function PaymentScheduleTab({ caseId, caseData }: { caseId: string | null; caseD
     if (scheduleLoaded) setInstallment(computedInstallment);
   }, [frequency, computedInstallment, scheduleLoaded]);
 
+  const isUnchanged = !!existing && existing.frequency === frequency && String(existing.preferredPaymentDay) === String(paymentDay) && Number(existing.installmentAmount) === Number(installment) && existing.nextDueDate === nextDueDate;
+
   const handleSaveSchedule = async () => {
     if (!caseId) return;
     setSaving(true);
@@ -4418,14 +4428,36 @@ function PaymentScheduleTab({ caseId, caseData }: { caseId: string | null; caseD
     setSuccessMsg(null);
     try {
       const schedule: PaymentSchedule = { frequency, preferredPaymentDay: paymentDay, installmentAmount: installment, nextDueDate };
-      await savePaymentSchedule(caseId, schedule);
-      setSuccessMsg("Payment schedule saved successfully");
-      setTimeout(() => setSuccessMsg(null), 3000);
+      if (!existing) {
+        await changePaymentPlan({ caseId, amount: schedule.installmentAmount, frequency: schedule.frequency, day: String(schedule.preferredPaymentDay), nextDue: schedule.nextDueDate, reason: "initial_setup", note: "" });
+        setExisting(schedule);
+        setHistoryBump((b) => b + 1);
+        setSuccessMsg("Payment schedule saved successfully");
+        setTimeout(() => setSuccessMsg(null), 3000);
+      } else if (isUnchanged) {
+        setSuccessMsg("No changes to save");
+        setTimeout(() => setSuccessMsg(null), 3000);
+      } else {
+        setConfirmChange("save");
+      }
     } catch (e) {
       setActionError((e as Error).message);
     } finally {
       setSaving(false);
     }
+  };
+
+  const planChangeDone = async () => {
+    const schedule: PaymentSchedule = { frequency, preferredPaymentDay: paymentDay, installmentAmount: installment, nextDueDate };
+    setExisting(schedule);
+    setHistoryBump((b) => b + 1);
+    const wasGenerate = confirmChange === "generate";
+    setConfirmChange(null);
+    if (wasGenerate && caseId) {
+      try { await generateScheduledTransactions(caseId, schedule, 12); reload(); setSuccessMsg("Plan changed and 12 upcoming payments generated"); }
+      catch (e) { setActionError((e as Error).message); }
+    } else setSuccessMsg("Plan changed and recorded");
+    setTimeout(() => setSuccessMsg(null), 3000);
   };
 
   const handleGenerateSchedule = async () => {
@@ -4434,8 +4466,15 @@ function PaymentScheduleTab({ caseId, caseData }: { caseId: string | null; caseD
     setActionError(null);
     try {
       const schedule: PaymentSchedule = { frequency, preferredPaymentDay: paymentDay, installmentAmount: installment, nextDueDate };
+      if (!existing) {
+        await changePaymentPlan({ caseId, amount: schedule.installmentAmount, frequency: schedule.frequency, day: String(schedule.preferredPaymentDay), nextDue: schedule.nextDueDate, reason: "initial_setup", note: "" });
+        setExisting(schedule);
+        setHistoryBump((b) => b + 1);
+      } else if (!isUnchanged) {
+        setConfirmChange("generate");
+        return;
+      }
       await generateScheduledTransactions(caseId, schedule, 12);
-      await savePaymentSchedule(caseId, schedule);
       reload();
       setSuccessMsg("12 upcoming payments generated and saved");
       setTimeout(() => setSuccessMsg(null), 3000);
@@ -4601,7 +4640,16 @@ function PaymentScheduleTab({ caseId, caseData }: { caseId: string | null; caseD
             <Pause className="h-4 w-4" /> Grant Grace Period
           </button>
         </div>
+        {reviewWaiting && existing && installment > existing.installmentAmount && (
+          <p className="mt-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">An annual review on this case proposes a higher payment and is waiting for a call with the client. Finish the review in the Diary tab before raising the payment.</p>
+        )}
+        {confirmChange && caseId && (
+          <PlanChangeForm caseId={caseId} currentAmount={existing?.installmentAmount ?? null}
+            values={{ amount: installment, frequency, day: String(paymentDay), nextDue: nextDueDate }}
+            onDone={planChangeDone} onCancel={() => setConfirmChange(null)} />
+        )}
       </div>
+      {caseId && <PlanHistory key={historyBump} caseId={caseId} />}
 
       {/* Payment Ledger Table */}
       {loading ? (

@@ -13,6 +13,7 @@ import { UnassignedInboxPanel } from "@/apps/debtverge/components/debt/Unassigne
 import { BulkCreditorPanel } from "@/apps/debtverge/components/debt/BulkCreditorPanel";
 import { VoidedRecordsPanel } from "@/apps/debtverge/components/debt/VoidedRecordsPanel";
 import { FeeRulesPanel } from "@/apps/debtverge/components/debt/FeeRulesPanel";
+import { DiaryAgenda } from "@/apps/debtverge/components/debt/DiaryAgenda";
 
 type View = "advisor" | "team_manager" | "operations_manager";
 
@@ -119,6 +120,7 @@ function AdvisorHome({ data, userId, onOpenCase }: { data: HomeData; userId: str
         <Tile icon={<CalendarClock className="h-4 w-4" />} label="Tasks due" value={tasksDue.length} tone={tasksDue.length ? "amber" : "slate"} sub="Overdue or due today" />
         <Tile icon={<Inbox className="h-4 w-4" />} label="New referrals" value={data.pendingReferrals} tone={data.pendingReferrals ? "emerald" : "slate"} sub="Open the Inbox icons in the left menu" />
       </div>
+      <DiaryAgenda everyone={false} onOpenCase={onOpenCase} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Needs action today" count={overdue.length + soon.length + tasksDue.length} empty="Nothing urgent. Payments and tasks are on track.">
           {tasksDue.map((t) => { const c = caseById.get(t.case_id); const d = daysUntil(t.due_date) ?? 0; return c ? <CaseRow key={t.id} c={c} tone={d < 0 ? "rose" : "amber"} note={`${t.title} · ${d < 0 ? `${-d}d overdue` : "due today"}`} onOpen={() => onOpenCase(c.id)} /> : null; })}
@@ -180,6 +182,7 @@ function TeamHome({ data, onOpenCase }: { data: HomeData; onOpenCase: (id: strin
           </tbody>
         </table>
       </div>
+      <DiaryAgenda everyone onOpenCase={onOpenCase} />
       <ClientMoneyPanel onOpenCase={onOpenCase} />
       <UnassignedInboxPanel />
       <SecurityPanel />
