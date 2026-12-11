@@ -7,6 +7,7 @@ import { ComplaintsPanel } from "./ComplaintsPanel";
 import { ComplaintFlagBanner } from "./ComplaintFlagBanner";
 import { HelpdeskTicketsPanel } from "./HelpdeskTicketsPanel";
 import { CaseAppointments } from "./CaseAppointments";
+import { ClientPortalPanel } from "./ClientPortalPanel";
 
 const KIND_ICON: Record<TaskKind, React.ReactNode> = {
   task: <ClipboardList className="h-4 w-4" />, call: <Phone className="h-4 w-4" />, statutory: <ShieldCheck className="h-4 w-4" />,
@@ -98,6 +99,8 @@ export function DiaryTab({ caseId, caseData }: { caseId: string | null; caseData
       {(err || error) && <div className="rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">{err ?? error}</div>}
 
       <CaseAppointments caseId={caseId} caseData={caseData} />
+
+      {caseId && <ClientPortalPanel caseId={caseId} clientName={caseData?.debtor_name ?? "the client"} />}
 
       <form onSubmit={add} className="panel flex flex-wrap items-center gap-2 p-3">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task or reminder (e.g. Call client about missed payment)" className="input min-w-[220px] flex-1 text-sm" />

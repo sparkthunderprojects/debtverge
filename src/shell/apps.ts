@@ -58,6 +58,11 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
     Page: lazy(() => import("@/apps/debtverge/public").then((m) => ({ default: m.PayRoute }))),
   },
   {
+    id: "debtverge-portal",
+    match: tokenMatch(/^\/portal\/([a-f0-9]{64})\/?$/),
+    Page: lazy(() => import("@/apps/debtverge/public").then((m) => ({ default: m.PortalRoute }))),
+  },
+  {
     id: "debtverge-sign",
     match: tokenMatch(/^\/sign\/([A-Za-z0-9]+)\/?$/),
     Page: lazy(() => import("@/apps/debtverge/public").then((m) => ({ default: m.SignRoute }))),
