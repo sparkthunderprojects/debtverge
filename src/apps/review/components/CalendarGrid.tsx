@@ -86,7 +86,7 @@ export function CalendarGrid({ columns, events, members, selected, onSlot, onEve
                       onClick={() => onEvent(e)}
                       className={`absolute z-10 overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${done ? "opacity-60" : "cursor-grab"}`}
                       style={{ top: Math.max(0, top), height: h, left: `calc(${(l.lane / l.of) * 100}% + 2px)`, width: `calc(${100 / l.of}% - 4px)`, background: e.busy ? "#e5e7eb" : col.bg, borderLeftColor: col.edge, color: e.busy ? "#374151" : col.text }}>
-                      <span className="block truncate font-semibold">{e.busy ? "Busy" : e.client}{e.status === "completed" ? " ✓" : e.status === "no_answer" ? " (no answer)" : ""}</span>
+                      <span className="block truncate font-semibold">{e.busy ? "Busy" : e.client}{e.status === "completed" ? " ✓" : e.status === "no_answer" ? " (no answer)" : e.client_response === "confirmed" ? " · confirmed" : e.client_response === "rearrange" ? " · wants to move" : e.attempts > 0 ? ` · tried ${e.attempts}x` : ""}</span>
                       {h > 34 && <span className="block truncate opacity-80">{e.busy ? (e.adviser ?? "") : `${kindLabel(e.kind)}${columnsHaveManyAdvisers(c) ? ` · ${e.adviser ?? ""}` : ""}`}</span>}
                     </button>
                   );

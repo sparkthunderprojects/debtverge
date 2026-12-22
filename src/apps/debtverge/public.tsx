@@ -1,5 +1,6 @@
 import { ClientPortalPage } from "./components/ClientPortalPage";
 import { ClientPortal } from "./components/ClientPortal";
+import { AppointmentLinkPage } from "./components/AppointmentLinkPage";
 import { SignPage } from "./components/SignPage";
 import { DebtVergeSignupWizard } from "./components/DebtVergeSignupWizard";
 
@@ -10,6 +11,10 @@ export function PayRoute({ token }: { token: string }) {
 
 export function PortalRoute({ token }: { token: string }) {
   return <ClientPortal token={token} />;
+}
+
+export function AppointmentRoute({ token }: { token: string }) {
+  return <AppointmentLinkPage token={token} />;
 }
 
 export function SignRoute({ token }: { token: string }) {

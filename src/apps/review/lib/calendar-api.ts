@@ -9,7 +9,10 @@ export interface TeamHours { me: string; manager: boolean; members: Member[] }
 export interface CalEvent {
   id: string; case_id: string | null; case_number: string | null; client: string | null; kind: string; starts_at: string; duration_minutes: number; assigned_to: string;
   adviser: string | null; purpose: string | null; status: "scheduled" | "completed" | "no_answer"; review_id: string | null; attempts: number; busy: boolean;
+  outcome: string | null; outcome_note: string | null; client_response: "confirmed" | "rearrange" | null; client_note: string | null; reminder_queued_at: string | null;
 }
+export interface Overdue { id: string; case_id: string; case_number: string; client: string; due_on: string; days_overdue: number; status: string; increase_proposed: boolean; adviser: string | null; adviser_id: string | null; call_at: string | null }
+export interface ReviewInfo { id: string; status: string; increase_proposed: boolean; proposed_payment: number | null; current_payment: number | null }
 export interface ToBook { id: string; case_id: string; case_number: string; client: string; due_on: string; status: string; increase_proposed: boolean; adviser: string | null; adviser_id: string | null }
 
 export const KINDS: [string, string][] = [["annual_review_call", "Annual review call"], ["payment_change_call", "Payment change call"], ["welfare_call", "Welfare check call"], ["general_call", "Call"], ["visit", "Visit"], ["other", "Other"]];
@@ -32,6 +35,13 @@ export const bookAppointment = (a: { caseId: string; kind: string; start: Date; 
 export const moveAppointment = (id: string, start: Date, adviser: string | null, force: boolean) =>
   rpc<void>("dv_appt_move", { p_id: id, p_start: start.toISOString(), p_assignee: adviser, p_force: force });
 export const closeAppointment = (id: string, action: "complete" | "cancel" | "no_answer", note: string) => rpc<void>("dv_appt_update", { p_id: id, p_action: action, p_note: note || null, p_new_start: null });
+export const noAnswer = (id: string, note: string) => rpc<{ attempts: number; closed: boolean }>("dv_appt_no_answer", { p_id: id, p_note: note || null });
+export const recordOutcome = (id: string, outcome: string, note: string, minutes: number | null, followUpDays: number | null) =>
+  rpc<{ review: "completed" | "open" | "none"; follow_up: boolean }>("dv_appt_outcome", { p_id: id, p_outcome: outcome, p_note: note, p_minutes: minutes, p_follow_up_days: followUpDays });
+export async function reviewForEvent(caseId: string, reviewId: string): Promise<ReviewInfo | null> {
+  const rows = await rpc<ReviewInfo[]>("dv_reviews_for_case", { p_case: caseId });
+  return rows.find((r) => r.id === reviewId) ?? null;
+}
 export const saveHours = (user: string, blocks: Block[]) => rpc<void>("dv_hours_save", { p_user: user, p_blocks: blocks });
 export const addTimeOff = (user: string, from: string, to: string, reason: string) => rpc<number>("dv_time_off_add", { p_user: user, p_from: from, p_to: to, p_reason: reason });
 export const removeTimeOff = (id: string) => rpc<void>("dv_time_off_remove", { p_id: id });
@@ -91,4 +101,11 @@ export function whyBusy(m: Member, events: CalEvent[], ymd: string, minute: numb
   const s = fromLondon(ymd, minute).getTime(), e = s + len * 60000;
   if (events.some((x) => x.id !== ignore && x.assigned_to === m.id && x.status === "scheduled" && +startOf(x) < e && +startOf(x) + x.duration_minutes * 60000 > s)) return "busy then";
   return null;
+}
+
+export function useOverdue() {
+  const [rows, setRows] = useState<Overdue[]>([]);
+  const load = useCallback(async () => { try { setRows(await rpc<Overdue[]>("dv_reviews_overdue", {})); } catch { setRows([]); } }, []);
+  useEffect(() => { void load(); }, [load]);
+  return { rows, reload: load };
 }

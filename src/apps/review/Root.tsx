@@ -6,8 +6,8 @@ import { CalendarGrid, colourOf, type Column } from "./components/CalendarGrid";
 import { BookPanel, type BookDraft } from "./components/BookPanel";
 import { EventPanel } from "./components/EventPanel";
 import { HoursModal } from "./components/HoursModal";
-import { moveAppointment, NeedsConfirm, useCalendar, useTeam, useToBook, type CalEvent, type ToBook } from "./lib/calendar-api";
-import { addDays, dayLabel, fromLondon, mondayOf, todayYmd } from "./lib/london";
+import { moveAppointment, NeedsConfirm, useCalendar, useOverdue, useTeam, useToBook, type CalEvent, type Overdue, type ToBook } from "./lib/calendar-api";
+import { addDays, dayLabel, fromLondon, mondayOf, timeLabel, todayYmd, ymdOf } from "./lib/london";
 
 type View = "week" | "team";
 
@@ -29,6 +29,7 @@ export default function ReviewRoot() {
   const { events, error, reload } = useCalendar(from, to);
   const { team, error: teamErr, reload: reloadTeam } = useTeam();
   const toBook = useToBook();
+  const overdue = useOverdue();
   useEffect(() => { document.title = "Reviews calendar · DebtVerge"; }, []);
 
   const members = useMemo(() => team?.members ?? [], [team]);
@@ -44,7 +45,7 @@ export default function ReviewRoot() {
 
   const step = (n: number) => setAnchor((a) => addDays(a, view === "week" ? 7 * n : n));
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const refresh = () => { void reload(); void toBook.reload(); void reloadTeam(); };
+  const refresh = () => { void reload(); void toBook.reload(); void overdue.reload(); void reloadTeam(); };
 
   const onSlot = (c: Column, minute: number) => setBook({ ymd: c.ymd, minute, adviserId: c.adviserId ?? (selected.size === 1 ? [...selected][0] : team?.me ?? members[0]?.id ?? "") });
   const doMove = async (e: CalEvent, c: Column, minute: number, force: boolean) => {
@@ -52,6 +53,7 @@ export default function ReviewRoot() {
     catch (x) { if (x instanceof NeedsConfirm) setToast({ text: `${x.message}.`, retry: () => void doMove(e, c, minute, true) }); else setToast({ text: x instanceof Error ? x.message : "Could not move it" }); }
   };
   const onDrop = (id: string, c: Column, minute: number) => { const e = events.find((x) => x.id === id); if (e && e.status === "scheduled") void doMove(e, c, minute, false); };
+  const bookOverdue = (r: Overdue) => bookReview({ id: r.id, case_id: r.case_id, case_number: r.case_number, client: r.client, due_on: r.due_on, status: r.status, increase_proposed: r.increase_proposed, adviser: r.adviser, adviser_id: r.adviser_id });
   const bookReview = (r: ToBook) => setBook({ ymd: anchor < todayYmd() ? todayYmd() : anchor, minute: 10 * 60, adviserId: r.adviser_id ?? team?.me ?? members[0]?.id ?? "", review: r });
 
   useEffect(() => { if (!toast || toast.retry) return; const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }, [toast]);
@@ -94,11 +96,35 @@ export default function ReviewRoot() {
       <main className="mx-auto grid max-w-[1500px] gap-4 px-4 py-4 lg:grid-cols-[1fr_300px]">
         <div>
           {me && me.hours.length === 0 && <p className="mb-3 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-900">Your working hours are not set, so none of your time is blocked out. <button onClick={() => setHours(true)} className="font-medium underline">Set them now</button></p>}
+          {overdue.rows.length > 0 && (
+            <p className="mb-3 rounded-lg bg-rose-50 px-4 py-2.5 text-sm text-rose-900">
+              {overdue.rows.length} annual review{overdue.rows.length === 1 ? " is" : "s are"} past the due date{overdue.rows.filter((r) => !r.call_at).length > 0 ? `, ${overdue.rows.filter((r) => !r.call_at).length} with no call booked` : ""}.{" "}
+              <button onClick={() => document.getElementById("overdue")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="font-medium underline">See the list</button>
+            </p>
+          )}
           {error && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{error}</p>}
           {columns.length === 0 ? <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">No advisers to show.</p> :
             <CalendarGrid columns={columns} events={events} members={members} selected={selected} colours={colours} onSlot={onSlot} onEvent={setOpen} onDropEvent={onDrop} />}
           <p className="mt-2 text-xs text-slate-500">Click a free slot to book. Drag an appointment to move it{view === "team" ? " or to hand it to another adviser" : ""}. Times are UK time.</p>
         </div>
+        <div className="space-y-4">
+        {overdue.rows.length > 0 && (
+          <aside id="overdue" aria-label="Overdue reviews" className="h-fit rounded-xl border border-rose-200 bg-white p-4">
+            <h2 className="font-semibold text-rose-900">Overdue reviews</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Past their due date and not yet completed.</p>
+            <ul className="mt-3 divide-y divide-slate-100">
+              {overdue.rows.map((r) => (
+                <li key={r.id} className="py-2.5">
+                  <span className="block text-sm font-medium">{r.client}</span>
+                  <span className="block text-xs text-slate-500">{r.case_number} · {r.days_overdue} day{r.days_overdue === 1 ? "" : "s"} overdue{r.adviser ? ` · ${r.adviser}` : ""}</span>
+                  {r.call_at ? <button onClick={() => setAnchor(ymdOf(new Date(r.call_at!)))} className="mt-1 text-xs text-emerald-800 underline">Call booked {dayLabel(ymdOf(new Date(r.call_at)))} at {timeLabel(new Date(r.call_at))}</button>
+                    : ["due", "call_needed"].includes(r.status) ? <button onClick={() => bookOverdue(r)} className="mt-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-800">Book a call</button>
+                    : <span className="mt-1 inline-block text-xs text-slate-600">Ready to complete on the case</span>}
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
         <aside aria-label="Reviews waiting for a call" className="h-fit rounded-xl border border-slate-200 bg-white p-4">
           <h2 className="font-semibold">Reviews waiting for a call</h2>
           <p className="mt-0.5 text-xs text-slate-500">Click one to book it.</p>
@@ -107,17 +133,18 @@ export default function ReviewRoot() {
               {toBook.rows.map((r) => (
                 <li key={r.id}><button onClick={() => bookReview(r)} className="w-full py-2.5 text-left hover:bg-slate-50">
                   <span className="block text-sm font-medium">{r.client}</span>
-                  <span className="block text-xs text-slate-500">{r.case_number} · due {dayLabel(r.due_on)}{r.adviser ? ` · ${r.adviser}` : ""}</span>
+                  <span className={`block text-xs ${r.due_on < todayYmd() ? "font-medium text-rose-700" : "text-slate-500"}`}>{r.case_number} · {r.due_on < todayYmd() ? "was due" : "due"} {dayLabel(r.due_on)}{r.adviser ? ` · ${r.adviser}` : ""}</span>
                   {r.increase_proposed && <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Payment may go up: call needed</span>}
                 </button></li>
               ))}
             </ul>
           )}
         </aside>
+        </div>
       </main>
 
       {book && <BookPanel draft={book} members={members} events={events} onClose={() => setBook(null)} onBooked={() => { setBook(null); setToast({ text: "Booked." }); refresh(); }} />}
-      {open && <EventPanel ev={open} members={members} events={events} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); refresh(); }} />}
+      {open && <EventPanel ev={open} members={members} events={events} onClose={() => setOpen(null)} onRefresh={refresh} onChanged={(m) => { setOpen(null); refresh(); if (m) setToast({ text: m }); }} />}
       {hours && <HoursModal team={team} startUser={team.me} onClose={() => setHours(false)} onSaved={() => { void reloadTeam(); }} />}
       {toast && (
         <div role="status" className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarClock, CheckCircle2, FileText, Landmark, Loader2, LogOut, MessageSquare, PhoneCall, ShieldCheck, Upload } from "lucide-react";
 import {
-  loadSession, portalChangeBank, portalDocumentUrl, portalLogin, portalLogout, portalMessage, portalOverview, portalUpload, saveSession, SessionEnded,
+  loadSession, portalAppointmentAnswer, portalChangeBank, portalDocumentUrl, portalLogin, portalLogout, portalMessage, portalOverview, portalUpload, saveSession, SessionEnded,
   type PortalOverview,
 } from "@/apps/debtverge/lib/client-portal-api";
 
@@ -123,7 +123,7 @@ function Home({ session, data, reload, onSignOut }: { session: string; data: Por
         </div>
       </nav>
       <div className="mt-6 space-y-5">
-        {tab === "home" && <Overview data={data} pct={pct} go={setTab} session={session} />}
+        {tab === "home" && <Overview data={data} pct={pct} go={setTab} session={session} reload={reload} />}
         {tab === "payments" && <Payments data={data} session={session} />}
         {tab === "debts" && <Debts data={data} />}
         {tab === "documents" && <Documents data={data} session={session} reload={reload} />}
@@ -135,7 +135,33 @@ function Home({ session, data, reload, onSignOut }: { session: string; data: Por
 
 const Card = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => <section className={`rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</section>;
 
-function Overview({ data, pct, go, session }: { data: PortalOverview; pct: number; go: (t: Tab) => void; session: string }) {
+function AppointmentAnswer({ appt, session, reload }: { appt: PortalOverview["appointments"][number]; session: string; reload: () => void }) {
+  const [asking, setAsking] = useState(false); const [note, setNote] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  const send = async (action: "confirm" | "rearrange") => {
+    setBusy(true); setErr(null);
+    try { await portalAppointmentAnswer(session, appt.id, action, note.trim()); setAsking(false); setNote(""); reload(); }
+    catch (e) { if (e instanceof SessionEnded) { reload(); return; } setErr(e instanceof Error ? e.message : "That did not work"); }
+    setBusy(false);
+  };
+  if (appt.response === "confirmed") return <p className="mt-2 text-sm text-teal-800">Thank you, you have confirmed this.</p>;
+  if (appt.response === "rearrange") return <p className="mt-2 text-sm text-slate-700">You asked to change this time. We will be in touch to agree a new one.</p>;
+  return (
+    <div className="mt-3">
+      {asking ? (
+        <div className="space-y-2">
+          <label htmlFor="appt-note" className="block text-sm text-slate-700">What would suit you better? (optional)</label>
+          <textarea id="appt-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <div className="flex gap-2"><button onClick={() => void send("rearrange")} disabled={busy} className="rounded-lg bg-teal-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Ask to change</button><button onClick={() => setAsking(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">Back</button></div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2"><button onClick={() => void send("confirm")} disabled={busy} className="rounded-lg bg-teal-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">This still suits me</button><button onClick={() => setAsking(true)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50">I need a different time</button></div>
+      )}
+      {err && <p role="alert" className="mt-2 text-sm text-rose-700">{err}</p>}
+    </div>
+  );
+}
+
+function Overview({ data, pct, go, session, reload }: { data: PortalOverview; pct: number; go: (t: Tab) => void; session: string; reload: () => void }) {
   const next = data.appointments[0];
   return (
     <>
@@ -164,7 +190,7 @@ function Overview({ data, pct, go, session }: { data: PortalOverview; pct: numbe
       {(next || data.review_in_progress) && (
         <Card>
           <h2 className="flex items-center gap-2 text-sm font-medium text-slate-600"><CalendarClock className="h-4 w-4" /> Coming up</h2>
-          {next && <div className="mt-2"><p className="font-medium">{next.what}</p><p className="text-sm text-slate-600">{day(next.starts_at)} at {time(next.starts_at)}, about {next.minutes} minutes</p></div>}
+          {next && <div className="mt-2"><p className="font-medium">{next.what}</p><p className="text-sm text-slate-600">{day(next.starts_at)} at {time(next.starts_at)}, about {next.minutes} minutes</p><AppointmentAnswer appt={next} session={session} reload={reload} /></div>}
           {data.review_in_progress === "call" && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Your yearly review shows we may be able to talk about your payment. We will phone you to go through it. Nothing changes until you agree.</p>}
           {data.review_in_progress === "working" && <p className="mt-3 text-sm text-slate-600">Your adviser is going through your yearly review.</p>}
         </Card>
