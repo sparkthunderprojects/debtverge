@@ -24,6 +24,10 @@ export const APPS: AppDef[] = [
   },
 ];
 
+/** The team calendar. It is shown on review.<domain> and on /review, to anyone signed in to a firm. */
+export const REVIEW_APP = { Root: lazy(() => import("@/apps/review/Root")) };
+export const isReviewAddress = (host: string, path: string) => host.startsWith("review.") || path === "/review" || path.startsWith("/review/");
+
 /** Pages that work without a staff sign-in. `match` returns the route's parameter, or null. */
 export interface PublicRoute {
   id: string;
