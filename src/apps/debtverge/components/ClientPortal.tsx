@@ -5,6 +5,7 @@ import {
   type PortalOverview,
 } from "@/apps/debtverge/lib/client-portal-api";
 import { ClientBudget } from "@/apps/debtverge/components/ClientBudget";
+import { ClientBank } from "@/apps/debtverge/components/ClientBank";
 
 const gbp = (n = 0) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 const day = (d?: string | null) => (d ? new Date(d.length <= 10 ? d + "T12:00:00" : d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long" }) : "");
@@ -282,6 +283,7 @@ function Documents({ data, session, reload }: { data: PortalOverview; session: s
   const open = async (id: string) => { try { window.open(await portalDocumentUrl(session, id), "_blank", "noopener"); } catch (e) { if (e instanceof SessionEnded) reload(); else setMsg({ ok: false, t: e instanceof Error ? e.message : "Could not open it" }); } };
   return (
     <>
+      <ClientBank session={session} reload={reload} />
       <Card>
         <h2 className="text-lg font-semibold">Send us a document</h2>
         <p className="mt-1 text-sm text-slate-600">For example your latest bank statements or payslips. You can take a photo with your phone.</p>

@@ -94,3 +94,9 @@ export async function portalSfsSave(session: string, household: SfsHousehold, no
 export async function portalSfsSubmit(session: string) {
   const { error } = await supabase.rpc("portal_sfs_submit", { p_session: session, p_declared: true }); wrap(error);
 }
+
+/** Open banking consent: what the client has agreed to share, and for how long. */
+export interface PortalBank { state: "none" | "accepted" | "expired" | "withdrawn"; accepted_at?: string; expires_at?: string; withdrawn_at?: string | null; bank_name?: string | null; connected?: boolean; days_left?: number }
+export async function portalBankGet(session: string): Promise<PortalBank> { const { data, error } = await supabase.rpc("portal_bank_get", { p_session: session }); wrap(error); return data as PortalBank; }
+export async function portalBankAccept(session: string, bank: string): Promise<PortalBank> { const { data, error } = await supabase.rpc("portal_bank_accept", { p_session: session, p_agreed: true, p_bank: bank || null }); wrap(error); return data as PortalBank; }
+export async function portalBankWithdraw(session: string): Promise<PortalBank> { const { data, error } = await supabase.rpc("portal_bank_withdraw", { p_session: session }); wrap(error); return data as PortalBank; }
