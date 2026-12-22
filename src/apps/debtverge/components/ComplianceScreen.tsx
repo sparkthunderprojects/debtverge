@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { BarChart3, ClipboardCheck, FileText, GraduationCap, History, Loader2, Search, Settings, ShieldAlert, Workflow, X } from "lucide-react";
 import { CallRecord } from "@/apps/debtverge/components/compliance/CallRecord";
 import { AuditSection, CoachingSection, DashboardSection, QaSection, ReportSection, RiskSection, ScriptEditor, SearchSection, SettingsSection, WorkflowSection } from "@/apps/debtverge/components/compliance/Sections";
-import { COACHING_TYPES, fetchMyCoaching, fmtDate, updateCoaching, type CoachingRow } from "@/apps/debtverge/lib/call-hooks";
+import { COACHING_TYPES, fetchMyCoaching, fmtDate, updateCoaching, type CoachingRow } from "@/core/call-hooks";
 
 type Tab = "dashboard" | "search" | "qa" | "workflows" | "risks" | "coaching" | "audit" | "reports" | "settings";
 const TABS: [Tab, string, typeof Search][] = [

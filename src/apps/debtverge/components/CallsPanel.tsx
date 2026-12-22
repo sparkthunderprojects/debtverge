@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronUp, Loader2, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, ShieldAlert } from "lucide-react";
 import { MyCoaching } from "@/apps/debtverge/components/ComplianceScreen";
 import { CallRecord } from "@/apps/debtverge/components/compliance/CallRecord";
-import { useSoftphoneOptional } from "@/apps/debtverge/lib/softphone";
+import { useSoftphoneOptional } from "@/core/softphone-context";
 import { useDebtCustomerProfile } from "@/apps/debtverge/lib/debt-hooks";
-import { fetchCalls, fetchCallbacks, fetchCallTimeline, logCall, updateCallback, fmtDuration, fmtWhen, OUTCOME_LABEL, type CallRow, type Callback, type TimelineItem } from "@/apps/debtverge/lib/call-hooks";
+import { fetchCalls, fetchCallbacks, fetchCallTimeline, logCall, updateCallback, fmtDuration, fmtWhen, OUTCOME_LABEL, type CallRow, type Callback, type TimelineItem } from "@/core/call-hooks";
 
 const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 

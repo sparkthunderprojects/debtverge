@@ -5,7 +5,7 @@ import { useTheme } from "@/core/theme";
 import { AppSwitcher } from "@/core/AppSwitcher";
 import { ChangeRequestsButton } from "@/apps/debtverge/components/debt/PortalAdviserTools";
 import { ReferralsButton } from "@/apps/debtverge/components/debt/EcosystemHandovers";
-import { useSoftphone } from "@/apps/debtverge/lib/softphone";
+import { useSoftphone } from "@/core/softphone-context";
 
 export type RailItem = "home" | "clients" | "payments" | "compliance" | "team";
 

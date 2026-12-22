@@ -18,7 +18,7 @@ import { DebtorContextSidebar } from "@/apps/debtverge/components/comms/DebtorCo
 import type { QueueItem, FilterTab } from "@/apps/debtverge/components/comms/comms-shared";
 import { mapPlanToPipeline, rowToComm } from "@/apps/debtverge/components/comms/comms-shared";
 import { addAuditMilestone } from "@/apps/debtverge/lib/debt-hooks";
-import { useSoftphoneOptional } from "@/apps/debtverge/lib/softphone";
+import { useSoftphoneOptional } from "@/core/softphone-context";
 import { useThreadLabels } from "@/apps/debtverge/lib/thread-label-hooks";
 
 // ============================================================

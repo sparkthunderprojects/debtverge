@@ -4,7 +4,7 @@ import { useAuth } from "@/core/auth";
 import {
   CALL_STATUS_LABEL, CHECKLIST, NOTE_TAGS, OUTCOME_LABEL, REVIEW_OUTCOME_LABEL, RISK_TYPES, analyseCall, decideDraft, fetchCallDetail, fetchTranscript, fmtDuration, fmtWhen, raiseRisk, recordingLink, resolveRisk,
   type AiDraft, type CallDetail, type ReviewFull,
-} from "@/apps/debtverge/lib/call-hooks";
+} from "@/core/call-hooks";
 import { ReviewPanel } from "./ReviewPanel";
 
 type Tab = "overview" | "recording" | "transcript" | "ai" | "review";

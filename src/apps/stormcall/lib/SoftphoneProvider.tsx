@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   addCallNote, callControl, fetchCallDetail, fetchPendingCalls, fetchPresence, fetchUnmatched, getCallToken, setPresence, startCall,
   type CallDetail, type PendingCall, type Presence, type UnmatchedCall,
-} from "./call-hooks";
+} from "@/core/call-hooks";
+import { SoftphoneContext, type Ctx, type Incoming, type Live, type Phase } from "@/core/softphone-context";
 
 /* The browser softphone. Twilio's Voice SDK carries the audio; everything that matters for the record (who, when, what was agreed,
    recording state) is written by the database and the carrier webhook, never trusted from this screen. */
@@ -16,27 +17,6 @@ type VoiceDevice = {
   register: () => Promise<void>; unregister: () => Promise<void>; destroy: () => void; updateToken: (t: string) => void;
   connect: (o: { params: Record<string, string> }) => Promise<VoiceCall>; on: (ev: string, fn: (...a: unknown[]) => void) => void;
 };
-
-export type Phase = "off" | "connecting" | "ready" | "unavailable" | "error";
-export interface Live {
-  callId: string; direction: "inbound" | "outbound"; phone: string; name: string | null; caseId: string | null;
-  stage: "ringing" | "connected" | "ended"; muted: boolean; onHold: boolean; recording: "recording" | "paused" | "none"; connectedAt: number | null; endedAt: number | null; notice: string | null;
-}
-export interface Incoming { callId: string; phone: string; name: string | null }
-
-interface Ctx {
-  enabled: boolean; phase: Phase; message: string | null; presence: string; open: boolean; setOpen: (o: boolean) => void;
-  live: Live | null; incoming: Incoming | null; detail: CallDetail | null; busy: boolean; error: string | null;
-  pending: PendingCall[]; unmatched: UnmatchedCall[]; team: Presence[];
-  dial: (caseId: string, phone: string) => Promise<void>; answer: () => void; decline: () => void; hangup: () => void;
-  toggleMute: () => void; toggleHold: () => Promise<void>; pauseRecording: (reason: string) => Promise<void>; resumeRecording: () => Promise<void>;
-  transfer: (kind: string, target: { user?: string; phone?: string }) => Promise<void>;
-  addParticipant: (p: { name: string; role: string; type: string; user?: string; phone?: string }) => Promise<void>; removeParticipant: (id: string) => Promise<void>;
-  note: (text: string, tag: string, followUp: boolean, due: string | null) => Promise<void>;
-  sendDigits: (d: string) => void; setStatus: (s: string) => Promise<void>; refresh: () => Promise<void>; clearLive: () => void; reloadDetail: () => Promise<void>;
-}
-const SoftphoneContext = createContext<Ctx | null>(null);
-export const useSoftphone = () => { const c = useContext(SoftphoneContext); if (!c) throw new Error("Softphone is not mounted"); return c; };
 
 export function SoftphoneProvider({ enabled, userId, children }: { enabled: boolean; userId: string | null; children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("off");
@@ -173,4 +153,3 @@ export function SoftphoneProvider({ enabled, userId, children }: { enabled: bool
 }
 
 /** Optional access for components that may render before (or without) the phone, such as the case calls tab. */
-export const useSoftphoneOptional = () => useContext(SoftphoneContext);

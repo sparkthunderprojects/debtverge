@@ -5,6 +5,7 @@ import { MfaGate } from "@/core/MfaGate";
 import { Spinner } from "@/core/ui";
 import { AuthProvider, useAuth } from "@/core/auth";
 import { appIdFromPath, appPath, setBuiltApps, useMyApps } from "@/core/apps-hooks";
+import { StormCallHost } from "@/apps/stormcall/Host";
 import { APPS, DEFAULT_APP, PUBLIC_ROUTES, REVIEW_APP, SIGNUP_ROUTE, getApp, isReviewAddress } from "./apps";
 
 setBuiltApps(APPS.map((a) => a.id));
@@ -61,11 +62,13 @@ function AppContent() {
   return (
     <ErrorBoundary>
       <MfaGate>
+        <StormCallHost>
         {isReviewAddress(window.location.hostname, path) ? (
           <Suspense fallback={<Loading />}><REVIEW_APP.Root /></Suspense>
         ) : (
           <AppRouter path={path} />
         )}
+        </StormCallHost>
       </MfaGate>
     </ErrorBoundary>
   );

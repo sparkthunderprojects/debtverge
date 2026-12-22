@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { OUTCOME_LABEL, finishCall, scheduleCallback } from "@/apps/debtverge/lib/call-hooks";
+import { OUTCOME_LABEL, finishCall, scheduleCallback } from "@/core/call-hooks";
 
 const soon = () => { const d = new Date(Date.now() + 86400000); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); d.setHours(10, 0, 0, 0); return d.toISOString().slice(0, 16); };
 

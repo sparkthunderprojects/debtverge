@@ -5,7 +5,7 @@ import {
   COACHING_TYPES, OUTCOME_LABEL, PRIORITY_LABEL, REVIEW_OUTCOME_LABEL, REVIEW_STATUS_LABEL, RISK_TYPES, assignReview, assignCoaching, cancelCoaching, csvOf, downloadText, fetchAdviserQa, fetchAudit,
   fetchCoachingList, fetchDashboard, fetchPeople, fetchQueue, fetchReport, fetchRisks, fetchTelephony, fetchUnreviewed, fmtDate, fmtDuration, fmtWhen, resolveRisk, reviewCoaching, saveTelephony, searchCalls,
   CHECKLIST, fetchScript, saveScript, type CallScript, type ScriptPoint, type AdviserQa, type AuditRow, type CoachingRow, type Dashboard, type Person, type QueueRow, type Report, type RiskListRow, type SearchFilters, type SearchRow, type TelephonySettings, type UnreviewedRow,
-} from "@/apps/debtverge/lib/call-hooks";
+} from "@/core/call-hooks";
 
 const Busy = () => <Loader2 className="h-5 w-5 animate-spin text-slate-400" />;
 const Err = ({ m }: { m: string }) => <p className="text-sm text-rose-600">{m}</p>;

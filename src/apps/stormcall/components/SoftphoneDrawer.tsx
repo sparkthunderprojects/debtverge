@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { CalendarClock, ExternalLink, Loader2, Mic, MicOff, Pause, Phone, PhoneCall, PhoneForwarded, PhoneIncoming, PhoneOff, Play, ShieldAlert, StickyNote, UserPlus, Users, X } from "lucide-react";
-import { useSoftphone } from "@/apps/debtverge/lib/softphone";
+import { requestOpenCase, useSoftphone } from "@/core/softphone-context";
 import {
   NOTE_TAGS, OUTCOME_LABEL, attachCallToCase, completeCallNote, dismissCall, fetchCallTimeline, fetchCallbacks, fmtClock, fmtWhen, updateCallback,
   type Callback, type TimelineItem,
-} from "@/apps/debtverge/lib/call-hooks";
+} from "@/core/call-hooks";
 import { supabase } from "@/core/supabase";
 import { WrapUp } from "./WrapUp";
 
@@ -54,7 +54,7 @@ function Timeline({ caseId }: { caseId: string }) {
   return <ul className="space-y-1.5">{items.slice(0, 6).map((t, i) => <li key={i} className="text-xs"><span className="font-semibold">{t.title}</span> <span className="text-slate-400">· {fmtWhen(t.at)}{t.who ? ` · ${t.who}` : ""}</span>{t.body && <p className="line-clamp-2 text-slate-500">{t.body}</p>}</li>)}</ul>;
 }
 
-function Live({ onOpenCase }: { onOpenCase?: (id: string) => void }) {
+function Live() {
   const sp = useSoftphone(); const l = sp.live!; const d = sp.detail;
   const secs = useSeconds(l.connectedAt, l.endedAt);
   const [panel, setPanel] = useState<"" | "transfer" | "add" | "notes" | "context" | "pause">("");
@@ -84,7 +84,7 @@ function Live({ onOpenCase }: { onOpenCase?: (id: string) => void }) {
         </div>
       </div>
       {l.direction === "outbound" && l.notice && l.stage !== "ended" && <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">Tell the client: “{l.notice}”</p>}
-      {l.caseId && onOpenCase && <button onClick={() => onOpenCase(l.caseId!)} className="btn btn-secondary w-full text-xs"><ExternalLink className="h-3.5 w-3.5" /> Open client case</button>}
+      {l.caseId && <button onClick={() => requestOpenCase(l.caseId!)} className="btn btn-secondary w-full text-xs"><ExternalLink className="h-3.5 w-3.5" /> Open client case</button>}
       {!l.caseId && l.stage !== "ended" && <p className="rounded-lg border border-slate-200 p-2.5 text-xs text-slate-600 dark:border-slate-600 dark:text-slate-300">This caller was not matched to a client. You can file the call to the right case afterwards.</p>}
 
       {l.stage !== "ended" && (
@@ -197,7 +197,7 @@ function Callbacks({ onDial }: { onDial: (caseId: string, phone: string) => void
 }
 
 /** The softphone: a drawer available on every screen, plus an incoming-call banner and a floating button showing phone state. */
-export function SoftphoneDrawer({ onOpenCase }: { onOpenCase?: (caseId: string) => void }) {
+export function SoftphoneDrawer() {
   const sp = useSoftphone();
   const [tab, setTab] = useState<Tab>("call");
   const [wrap, setWrap] = useState<string | null>(null);
@@ -228,7 +228,7 @@ export function SoftphoneDrawer({ onOpenCase }: { onOpenCase?: (caseId: string) 
             {tabs.map(([k, label, n]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setWrap(null); }} className={`flex-1 px-1 py-2 ${tab === k ? "border-b-2 border-brand-600 text-brand-700" : "text-slate-500"}`}>{label}{n > 0 && <span className="ml-1 rounded-full bg-rose-600 px-1.5 text-[10px] text-white">{n}</span>}</button>)}
           </nav>
           <div className="flex-1 overflow-y-auto p-4">
-            {tab === "call" && (live ? <Live onOpenCase={onOpenCase} /> : <Dialler />)}
+            {tab === "call" && (live ? <Live /> : <Dialler />)}
             {tab === "wrapup" && (wrap ? (() => { const p = sp.pending.find((x) => x.id === wrap); return p ? (
               <div className="space-y-2"><button className="text-xs text-brand-600 underline" onClick={() => setWrap(null)}>Back</button><p className="text-sm font-bold">{p.debtor_name} · {p.case_number}</p><WrapUp callId={p.id} caseId={p.case_id} phone={p.phone} onDone={() => { setWrap(null); void sp.refresh(); }} /></div>) : null; })()
               : nWrap === 0 ? <p className="text-sm text-slate-500">Nothing waiting. Every call you took has been wrapped up.</p>

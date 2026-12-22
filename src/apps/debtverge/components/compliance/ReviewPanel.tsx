@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import {
   AI_CHECK_MAP, CHECKLIST, PRIORITY_LABEL, fetchReviewScript, type ScriptPoint, REVIEW_OUTCOME_LABEL, REVIEW_STATUS_LABEL, assignReview, claimReview, declineReview, decideReview, escalateReview, extendReview, fetchPeople, fmtDate, fmtWhen,
   reassignReview, startReview, submitReview, type AiDraft, type Person, type ReviewFull,
-} from "@/apps/debtverge/lib/call-hooks";
+} from "@/core/call-hooks";
 
 const inDays = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const SEV: Record<string, string> = { minor: "Minor", major: "Major", critical: "Critical" };

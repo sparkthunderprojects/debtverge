@@ -118,8 +118,7 @@ import type {
 } from "@/core/types";
 import { CallsPanel } from "@/apps/debtverge/components/CallsPanel";
 import { ComplianceScreen } from "@/apps/debtverge/components/ComplianceScreen";
-import { SoftphoneDrawer } from "@/apps/debtverge/components/phone/SoftphoneDrawer";
-import { SoftphoneProvider } from "@/apps/debtverge/lib/softphone";
+import { OPEN_CASE_EVENT } from "@/core/softphone-context";
 import { IncomeCalcButton } from "@/apps/debtverge/components/income-calc/IncomeCalcButton";
 import { KnowledgeAssistantDrawer } from "@/apps/debtverge/components/knowledge/KnowledgeAssistantDrawer";
 import { DebtVergeNav } from "@/apps/debtverge/components/DebtVergeNav";
@@ -410,8 +409,14 @@ export function DebtVergeWorkspace({
     if (viewMode === "iva" || viewMode === "draft") setStatusFilter("all");
   }, [viewMode]);
 
+  // The phone (Storm Call) asks to open a client's case from a call.
+  useEffect(() => {
+    const open = (e: Event) => { setShowTeam(false); setExtraScreen(null); setShowNewCase(false); setActiveCaseId((e as CustomEvent<string>).detail); };
+    window.addEventListener(OPEN_CASE_EVENT, open);
+    return () => window.removeEventListener(OPEN_CASE_EVENT, open);
+  }, []);
+
   return (
-    <SoftphoneProvider enabled={hasPhone} userId={authUser?.id ?? null}>
     <div className="flex h-full overflow-hidden">
       <DebtVergeRail
         appName={standaloneAppName}
@@ -741,9 +746,7 @@ export function DebtVergeWorkspace({
         />
       )}
     </div>
-      <SoftphoneDrawer onOpenCase={(id) => { setShowTeam(false); setExtraScreen(null); setShowNewCase(false); setActiveCaseId(id); }} />
     </div>
-    </SoftphoneProvider>
   );
 }
 
