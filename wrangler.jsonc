@@ -4,5 +4,9 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
-  }
+  },
+  "routes": [
+    { "pattern": "app.debtverge.com", "custom_domain": true },
+    { "pattern": "review.debtverge.com", "custom_domain": true }
+  ]
 }
