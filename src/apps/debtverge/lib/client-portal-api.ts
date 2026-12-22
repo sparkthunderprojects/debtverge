@@ -75,3 +75,22 @@ export async function appointmentLinkRespond(token: string, action: "confirm" | 
   const { error } = await supabase.rpc("appt_link_respond", { p_token: token, p_action: action, p_note: note || null });
   if (error) throw new Error(error.message);
 }
+
+/** The income and spending form a client fills in through the portal. */
+export type SfsFrequency = "weekly" | "fortnightly" | "four_weekly" | "monthly" | "quarterly" | "annual";
+export interface SfsLine { section: string; item: string; amount: number | string; frequency: SfsFrequency }
+export interface SfsHousehold { adults: number; children: number; employment: string | null }
+export interface PortalSfs {
+  state: "none" | "draft" | "submitted" | "accepted"; id: string | null; year: number | null; adults: number | null; children: number | null; employment: string | null; note: string | null;
+  return_note: string | null; submitted_at: string | null; accepted_at: string | null; lines: SfsLine[]; current: { category: string; label: string; amount: number }[];
+}
+export async function portalSfsGet(session: string): Promise<PortalSfs> {
+  const { data, error } = await supabase.rpc("portal_sfs_get", { p_session: session }); wrap(error); return data as PortalSfs;
+}
+export async function portalSfsSave(session: string, household: SfsHousehold, note: string, lines: SfsLine[]) {
+  const clean = lines.filter((l) => l.item.trim() && Number(l.amount) > 0).map((l) => ({ section: l.section, item: l.item.trim(), amount: Number(l.amount), frequency: l.frequency }));
+  const { error } = await supabase.rpc("portal_sfs_save", { p_session: session, p_household: household, p_note: note || null, p_lines: clean }); wrap(error);
+}
+export async function portalSfsSubmit(session: string) {
+  const { error } = await supabase.rpc("portal_sfs_submit", { p_session: session, p_declared: true }); wrap(error);
+}

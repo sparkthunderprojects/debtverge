@@ -4,6 +4,7 @@ import {
   loadSession, portalAppointmentAnswer, portalChangeBank, portalDocumentUrl, portalLogin, portalLogout, portalMessage, portalOverview, portalUpload, saveSession, SessionEnded,
   type PortalOverview,
 } from "@/apps/debtverge/lib/client-portal-api";
+import { ClientBudget } from "@/apps/debtverge/components/ClientBudget";
 
 const gbp = (n = 0) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 const day = (d?: string | null) => (d ? new Date(d.length <= 10 ? d + "T12:00:00" : d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long" }) : "");
@@ -99,13 +100,13 @@ function SignIn({ token, onDone, notice }: { token: string; onDone: (s: string) 
   );
 }
 
-type Tab = "home" | "payments" | "debts" | "documents" | "messages";
+type Tab = "home" | "payments" | "debts" | "budget" | "documents" | "messages";
 
 function Home({ session, data, reload, onSignOut }: { session: string; data: PortalOverview; reload: () => void; onSignOut: () => void }) {
   const [tab, setTab] = useState<Tab>("home");
   const pct = data.total_debt > 0 ? Math.min(100, Math.round((data.paid_to_date / data.total_debt) * 100)) : 0;
   const unread = data.messages.filter((m) => m.direction === "from_adviser").length;
-  const tabs: [Tab, string][] = [["home", "Overview"], ["payments", "Payments"], ["debts", "Your debts"], ["documents", "Documents"], ["messages", unread ? `Messages (${unread})` : "Messages"]];
+  const tabs: [Tab, string][] = [["home", "Overview"], ["payments", "Payments"], ["debts", "Your debts"], ["budget", "My budget"], ["documents", "Documents"], ["messages", unread ? `Messages (${unread})` : "Messages"]];
   return (
     <Shell firm={data.firm}>
       <div className="flex items-start justify-between gap-3">
@@ -126,6 +127,7 @@ function Home({ session, data, reload, onSignOut }: { session: string; data: Por
         {tab === "home" && <Overview data={data} pct={pct} go={setTab} session={session} reload={reload} />}
         {tab === "payments" && <Payments data={data} session={session} />}
         {tab === "debts" && <Debts data={data} />}
+        {tab === "budget" && <ClientBudget session={session} reload={reload} />}
         {tab === "documents" && <Documents data={data} session={session} reload={reload} />}
         {tab === "messages" && <Messages data={data} session={session} reload={reload} />}
       </div>
