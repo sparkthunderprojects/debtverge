@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
-import { bookAppointment, isWorking, KINDS, NeedsConfirm, openReviewForCase, searchCases, type Member, type ToBook } from "../lib/calendar-api";
+import { bookAppointment, isWorking, KINDS, whyBusy, NeedsConfirm, openReviewForCase, searchCases, type CalEvent, type Member, type ToBook } from "../lib/calendar-api";
 import { dayLabel, fromLondon, hhmm, toMin } from "../lib/london";
 
 export interface BookDraft { ymd: string; minute: number; adviserId: string; review?: ToBook | null }
 
-export function BookPanel({ draft, members, onClose, onBooked }: { draft: BookDraft; members: Member[]; onClose: () => void; onBooked: () => void }) {
+export function BookPanel({ draft, members, events, onClose, onBooked }: { draft: BookDraft; members: Member[]; events: CalEvent[]; onClose: () => void; onBooked: () => void }) {
   const [q, setQ] = useState(draft.review ? `${draft.review.client}` : "");
   const [hits, setHits] = useState<{ id: string; case_number: string; debtor_name: string }[]>([]);
   const [chosen, setChosen] = useState<{ id: string; label: string } | null>(draft.review ? { id: draft.review.case_id, label: `${draft.review.client} · ${draft.review.case_number}` } : null);
@@ -57,7 +57,7 @@ export function BookPanel({ draft, members, onClose, onBooked }: { draft: BookDr
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className={lab} htmlFor="ln">Length</label><select id="ln" value={mins} onChange={(e) => setMins(+e.target.value)} className={inp}>{[15, 30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutes</option>)}</select></div>
-          <div><label className={lab} htmlFor="ad">Adviser</label><select id="ad" value={who} onChange={(e) => setWho(e.target.value)} className={inp}>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
+          <div><label className={lab} htmlFor="ad">Adviser</label><select id="ad" value={who} onChange={(e) => setWho(e.target.value)} className={inp}>{[...members].map((m) => ({ m, why: whyBusy(m, events, date, toMin(time), mins) })).sort((a, b) => Number(!!a.why) - Number(!!b.why) || a.m.name.localeCompare(b.m.name)).map(({ m, why }) => <option key={m.id} value={m.id}>{m.name} {why ? `— ${why}` : "— free"}</option>)}</select></div>
         </div>
         {hint && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{hint}</p>}
         <div><label className={lab} htmlFor="pp">Note for the adviser</label><textarea id="pp" value={purpose} onChange={(e) => setPurpose(e.target.value)} rows={2} className={inp} /></div>

@@ -83,3 +83,12 @@ export function useToBook() {
   useEffect(() => { void load(); }, [load]);
   return { rows, reload: load };
 }
+
+/** Why this adviser cannot take that slot, or null when they are free. `ignore` is an appointment being moved. */
+export function whyBusy(m: Member, events: CalEvent[], ymd: string, minute: number, len: number, ignore?: string): string | null {
+  if (m.time_off.some((t) => ymd >= t.starts_on && ymd <= t.ends_on)) return "away";
+  if (!isWorking(m, ymd, minute, len)) return "not working";
+  const s = fromLondon(ymd, minute).getTime(), e = s + len * 60000;
+  if (events.some((x) => x.id !== ignore && x.assigned_to === m.id && x.status === "scheduled" && +startOf(x) < e && +startOf(x) + x.duration_minutes * 60000 > s)) return "busy then";
+  return null;
+}

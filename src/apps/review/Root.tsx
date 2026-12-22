@@ -116,8 +116,8 @@ export default function ReviewRoot() {
         </aside>
       </main>
 
-      {book && <BookPanel draft={book} members={members} onClose={() => setBook(null)} onBooked={() => { setBook(null); setToast({ text: "Booked." }); refresh(); }} />}
-      {open && <EventPanel ev={open} members={members} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); refresh(); }} />}
+      {book && <BookPanel draft={book} members={members} events={events} onClose={() => setBook(null)} onBooked={() => { setBook(null); setToast({ text: "Booked." }); refresh(); }} />}
+      {open && <EventPanel ev={open} members={members} events={events} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); refresh(); }} />}
       {hours && <HoursModal team={team} startUser={team.me} onClose={() => setHours(false)} onSaved={() => { void reloadTeam(); }} />}
       {toast && (
         <div role="status" className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg">

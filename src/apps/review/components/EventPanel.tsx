@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Loader2, X } from "lucide-react";
-import { closeAppointment, isWorking, kindLabel, moveAppointment, NeedsConfirm, startOf, type CalEvent, type Member } from "../lib/calendar-api";
+import { closeAppointment, isWorking, kindLabel, moveAppointment, NeedsConfirm, startOf, whyBusy, type CalEvent, type Member } from "../lib/calendar-api";
 import { dayLabel, fromLondon, hhmm, minutesOf, timeLabel, toMin, ymdOf } from "../lib/london";
 
-export function EventPanel({ ev, members, onClose, onChanged }: { ev: CalEvent; members: Member[]; onClose: () => void; onChanged: () => void }) {
+export function EventPanel({ ev, members, events, onClose, onChanged }: { ev: CalEvent; members: Member[]; events: CalEvent[]; onClose: () => void; onChanged: () => void }) {
   const s = startOf(ev);
   const [who, setWho] = useState(ev.assigned_to); const [date, setDate] = useState(ymdOf(s)); const [time, setTime] = useState(hhmm(minutesOf(s)));
   const [note, setNote] = useState(""); const [mode, setMode] = useState<null | "complete" | "cancel">(null);
@@ -11,6 +11,7 @@ export function EventPanel({ ev, members, onClose, onChanged }: { ev: CalEvent; 
   const open = ev.status === "scheduled";
   const member = members.find((m) => m.id === who);
   const hint = open && !isWorking(member, date, toMin(time), ev.duration_minutes) ? `${member?.name ?? "That adviser"} is not working then.` : null;
+  const options = members.map((m) => ({ m, why: whyBusy(m, events, date, toMin(time), ev.duration_minutes, ev.id) })).sort((a, b) => Number(!!a.why) - Number(!!b.why) || a.m.name.localeCompare(b.m.name));
   const changed = who !== ev.assigned_to || date !== ymdOf(s) || time !== hhmm(minutesOf(s));
 
   const run = async (f: () => Promise<void>) => { setBusy(true); setErr(null); setConfirm(null); try { await f(); onChanged(); } catch (e) { if (e instanceof NeedsConfirm) setConfirm(e.message); else setErr(e instanceof Error ? e.message : "That did not work"); } setBusy(false); };
@@ -30,7 +31,8 @@ export function EventPanel({ ev, members, onClose, onChanged }: { ev: CalEvent; 
         {open && (
           <div className="space-y-3 border-t border-slate-200 pt-4">
             <h3 className="font-medium">Reassign or change the time</h3>
-            <div><label className={lab} htmlFor="ra">Adviser</label><select id="ra" value={who} onChange={(e) => setWho(e.target.value)} className={inp}>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
+            <div><label className={lab} htmlFor="ra">Adviser</label><select id="ra" value={who} onChange={(e) => setWho(e.target.value)} className={inp}>{options.map(({ m, why }) => <option key={m.id} value={m.id}>{m.name}{m.id === ev.assigned_to ? " (current)" : ""} {why ? `— ${why}` : "— free"}</option>)}</select>
+              <p className="mt-1 text-xs text-slate-500">Advisers who are free at the chosen day and time are listed first. Change the date to see who is free on another day.</p></div>
             <div className="grid grid-cols-2 gap-3"><div><label className={lab} htmlFor="rd">Date</label><input id="rd" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inp} /></div><div><label className={lab} htmlFor="rt">Time (UK)</label><input id="rt" type="time" step={300} value={time} onChange={(e) => setTime(e.target.value)} className={inp} /></div></div>
             {hint && <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">{hint}</p>}
             {confirm && <div role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900"><p>{confirm}.</p><button onClick={() => void move(true)} className="mt-2 rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700">Do it anyway</button></div>}
