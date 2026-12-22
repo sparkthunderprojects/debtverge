@@ -98,7 +98,7 @@ export default function ReviewRoot() {
           {me && me.hours.length === 0 && <p className="mb-3 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-900">Your working hours are not set, so none of your time is blocked out. <button onClick={() => setHours(true)} className="font-medium underline">Set them now</button></p>}
           {overdue.rows.length > 0 && (
             <p className="mb-3 rounded-lg bg-rose-50 px-4 py-2.5 text-sm text-rose-900">
-              {overdue.rows.length} annual review{overdue.rows.length === 1 ? " is" : "s are"} past the due date{overdue.rows.filter((r) => !r.call_at).length > 0 ? `, ${overdue.rows.filter((r) => !r.call_at).length} with no call booked` : ""}.{" "}
+              {overdue.rows.length} annual review{overdue.rows.length === 1 ? " is" : "s are"} past the due date{overdue.rows.filter((r) => !r.call_at && ["due", "call_needed"].includes(r.status)).length > 0 ? `, ${overdue.rows.filter((r) => !r.call_at && ["due", "call_needed"].includes(r.status)).length} with no call booked` : ""}.{" "}
               <button onClick={() => document.getElementById("overdue")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="font-medium underline">See the list</button>
             </p>
           )}
